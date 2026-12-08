@@ -56,7 +56,7 @@ Bảng đủ 12 model đơn và phân bố model theo từng τ: [`reports/bao_c
 
 ![Pareto tiền – đúng](docs/figures/pareto_tien_dung.png)
 
-Mỗi điểm là một cách chạy; đường Pareto nối các cách không bị cách nào khác vừa rẻ hơn vừa đúng hơn. Các mức router nằm trên hoặc sát đường này; mọi model đơn (trừ Haiku) nằm dưới.
+Mỗi điểm là một cách chạy; đường Pareto nối các cách không bị cách nào khác vừa rẻ hơn vừa đúng hơn. Trong 12 model đơn chỉ Haiku (rẻ nhất) và Hydrogen nằm trên đường này; 10 model còn lại đều bị một mức router nào đó vừa rẻ hơn vừa đúng hơn.
 
 ## Ý tưởng
 
