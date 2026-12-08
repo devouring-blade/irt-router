@@ -1,0 +1,35 @@
+{
+  "chosen_config": "D_fast_B1_C4_lgbm_iso",
+  "c0_baseline_config": "A1_C0_e5_base",
+  "selection_rule": "Log-loss OOF thấp nhất trên 29.767 ô thật, đơn giản và nhanh hơn nhánh chia khúc B4 trong KTC 95%, RAM đỉnh <= 2 GB (người dùng đã xác nhận chốt).",
+  "reason": "D_fast_B1_C4_lgbm_iso (intfloat/multilingual-e5-small 512 token chế độ B1 cắt đầu, không chia khúc + 31 đặc trưng số v1 + 21 đặc trưng one-hot C4 meta.domain/meta.use_case + LightGBM trên PCA-64 embedding + hiệu chỉnh isotonic) đạt log-loss 5-fold OOF thấp nhất trong các cấu hình IRT 512/8192 token (0,24647 ± 0,0122 [0,23436; 0,25867] trên 29.767 ô thật, ngang ngửa D2_mlp256_iso 0,24648 và D4_lightgbm_pca64_iso 0,24678), đạt apgr_oof_real = 0,85786 trên 1.987 câu train đủ 11 ô thật (cao hơn mốc gốc C0 0,82643 là +3,14 điểm % và cao hơn mốc bỏ IRT D5 0,77202 là +8,58 điểm %), ECE = 0,00179, đoán đúng nhóm 98,99%, đồng thời nhanh gấp 2,6x ở p95 so với nhánh chia khúc B4 (CPU 1 luồng: p50 = 147,10 ms, p95 = 599,70 ms trên PyTorch; p50 = 133,71 ms, p95 = 606,73 ms trên ONNX; RAM đỉnh 963,0 MB <= 2 GB).",
+  "oof_metrics": {
+    "log_loss": 0.24647,
+    "ci95_lo": 0.23436,
+    "ci95_hi": 0.25867,
+    "auc": 0.81855,
+    "ece": 0.00179,
+    "group_acc": 0.98989,
+    "apgr_oof_real": 0.85786,
+    "n_apgr_items_complete11": 1987,
+    "p50_ms_1thread_torch": 147.1,
+    "p95_ms_1thread_torch": 599.7,
+    "p50_ms_1thread_onnx": 133.71,
+    "p95_ms_1thread_onnx": 606.73,
+    "peak_ram_mb": 963.0
+  },
+  "spec": {
+    "round": "D_fast",
+    "description": "Đối chiếu tốc độ (A2_e5_small B1 512 tok + C4): LightGBM PCA-64 + isotonic (không chia khúc)",
+    "emb_cfg": "A2_e5_small",
+    "model_key": "e5_small",
+    "b_mode": "B1",
+    "max_length": 512,
+    "backend": "torch",
+    "feat_groups": [
+      "C4"
+    ],
+    "head_type": "lightgbm_pca64",
+    "calibration": "isotonic"
+  }
+}

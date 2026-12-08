@@ -62,17 +62,76 @@ Mỗi điểm là một cách chạy; đường Pareto nối các cách không b
 
 ## Ý tưởng
 
-IRT 2PL (Item Response Theory) là mô hình dùng trong đo lường giáo dục: mỗi **câu hỏi** có độ khó `b` và độ phân biệt `a`, mỗi **thí sinh** có năng lực `θ`, và
+Cách thông thường là phân loại request theo chủ đề hoặc độ khó rồi gán cứng một model cho mỗi lớp. Cách đó phải gán lại bảng mỗi khi thêm model, và coi "khó" là thuộc tính của riêng câu hỏi. Thực tế độ khó là **quan hệ giữa câu hỏi và model**: cùng một câu, Haiku có thể trượt mà Sol thì đúng. Lý thuyết đáp ứng câu hỏi (IRT, Item Response Theory), vốn dùng để chấm thi chuẩn hóa, mô hình hóa đúng quan hệ đó.
+
+### Mô hình
 
 ```
-P(model m trả lời đúng câu i) = σ( a_i · (θ[m, nhóm_i] − b_i) )
+P(model m trả lời đúng câu i) = σ( a_i · ( θ[m, g_i] − b_i ) )          σ(x) = 1 / (1 + e^−x)
+θ[m, g] = θ_chung[m] + δ[m, g]
 ```
 
-Ở đây thí sinh là model LLM. Năng lực tách theo **6 nhóm hành vi** (Biến đổi, Hành động, Kiến thức, Suy luận, Sáng tạo, Đọc) vì một model giỏi tool-call không nhất thiết giỏi suy luận: `θ[m, g] = θ_chung[m] + δ[m, g]`.
+| Ký hiệu | Thuộc về | Ý nghĩa |
+|---|---|---|
+| `b_i` độ khó | câu hỏi | Mức năng lực mà tại đó model có 50 % cơ hội đúng. `b` lớn thì câu khó. |
+| `a_i` độ phân biệt | câu hỏi | Độ dốc của đường cong. `a` lớn: model dưới `b` hầu như trượt, trên `b` hầu như đạt. `a` nhỏ: đúng/sai gần như ngẫu nhiên với mọi model. |
+| `g_i` nhóm hành vi | câu hỏi | Một trong 6 nhóm bên dưới. |
+| `θ_chung[m]` | model | Năng lực chung của model, cùng thang với `b`. Trong sổ: Qwen 1,15 … Carbon 4,81. |
+| `δ[m, g]` | model × nhóm | Model mạnh hơn hay yếu hơn mức chung của nó ở nhóm `g`. Ví dụ Haiku: Hành động +1,3, Kiến thức −1,5. |
+| `θ[m, g]` | model × nhóm | Số được lưu trong sổ model; thêm model mới nghĩa là thêm một hàng này. |
+| `P` | cặp (model, câu) | Xác suất đúng, dùng để quyết định. |
+| `τ` ngưỡng | chế độ | Router chọn model **rẻ nhất có `P ≥ τ`**. |
 
-Tham số câu hỏi `(a, b, nhóm)` được ước lượng từ 3.560 câu train có đáp án thật của 12 model (42.720 ô chấm). Với request **mới**, một **bộ đoán** (encoder e5-small 512 token + 52 đặc trưng + PCA + 3 LightGBM + hiệu chỉnh isotonic) suy ra `(a, b, nhóm)` trong vài trăm ms. Router nhân với `θ` trong sổ model để có `P` cho mọi model, rồi **chọn model rẻ nhất có `P ≥ τ`**; không ai đạt thì chọn `P` cao nhất và gắn cờ cần người duyệt (HITL).
+Ví dụ: câu `b = 2,0`, `a = 1,5`, nhóm Suy luận. Haiku có `θ = 2,79` → `P = σ(1,5 × 0,79) = 0,77`. Carbon có `θ = 5,05` → `P = 0,99`. Ở chế độ τ = 0,80 Haiku không đạt, router đi tiếp theo thứ tự giá đến model đầu tiên có `P ≥ 0,80`.
 
-Năm chế độ τ cho năm mức rủi ro: `sieu_tiet_kiem 0,50 · tiet_kiem 0,80 · can_bang 0,85 · dam_bao 0,95 · dam_bao_cao 0,98`. Chế độ có thể suy từ domain (y tế, pháp lý → dam_bao_cao) hay use-case, hoặc do client đặt qua header `x-router-mode`.
+Tham số câu hỏi `(a, b)` và năng lực `θ` của 12 model được fit cùng lúc (MAP, L-BFGS) trên 3.560 câu train với 35.423 ô "model này làm câu này đúng hay sai" đã chấm thật. `a` riêng từng câu thắng `a = 1` (Rasch) và `a` theo loại câu ở 10/10 fold kiểm chéo.
+
+### Sáu nhóm hành vi
+
+Nhóm không phải chủ đề mà là **kiểu việc model phải làm**. Năng lực tách theo nhóm vì một model giỏi gọi tool không nhất thiết giỏi suy luận.
+
+| Nhóm | Model phải làm gì | Loại con | Ví dụ |
+|---|---|---|---|
+| **Biến đổi** | Đổi dạng thông tin đã có, không thêm nội dung | văn bản → JSON theo schema, dịch, tóm tắt | "Chuyển thông tin trong tài liệu sau thành JSON theo schema…" |
+| **Hành động** | Quyết định gọi tool nào, tham số gì, hay không gọi | một tool, nhiều tool song song, lồng nhau, không gọi | "Hiển thị chi tiết sản phẩm XYZ987." kèm danh sách tool |
+| **Kiến thức** | Trả lời từ kiến thức có sẵn, không có tài liệu kèm | tổng quát, xã hội, luật | "Thanh niên là công dân Việt Nam từ đủ bao nhiêu tuổi…" |
+| **Suy luận** | Tính toán, chứng minh, viết code, viết SQL | toán, khoa học, tài chính, coding, SQL | "Giả sử p là số nguyên tố nhỏ nhất sao cho…" |
+| **Sáng tạo** | Tạo văn bản mới theo yêu cầu và ràng buộc | ràng buộc định dạng (IFEval), văn học, văn bản công việc, marketing, hội thoại | "Viết sơ yếu lý lịch… đúng 3 đoạn, không dùng dấu phẩy" |
+| **Đọc** | Tìm và dùng thông tin trong tài liệu kèm theo | RAG, trích xuất, phân loại, đọc báo cáo tài chính, đọc luật | "Tài liệu: … Câu hỏi: …" |
+
+Số liệu cho thấy vì sao cần tách: Haiku có `θ` Hành động 3,96 (ngang Sonnet) nhưng Kiến thức 1,12 (gần thấp nhất); Flash-Lite có Đọc 3,11 nhưng Suy luận 1,05; Sol đứng đầu Sáng tạo nhưng thua Hydrogen ở Hành động. Một `θ` duy nhất cho mỗi model sẽ che mất các chênh lệch này.
+
+### Bộ đoán: request mới thì lấy `(a, b, nhóm)` ở đâu
+
+Request thật chưa có đáp án của model nào, nên `(a, b, g)` phải **đoán từ nội dung** trong vài trăm ms trên CPU:
+
+```
+request ─► văn bản nối lại (system + user + tools + schema), cắt 512 token
+        ─► multilingual-e5-small → vector 384 chiều
+        ─► PCA-64 ‖ 52 đặc trưng số (độ dài, số tool, code, LaTeX, tỉ lệ tiếng Việt, one-hot domain/use_case…)
+        ─► 3 LightGBM: p_group (6 nhóm) · b · log a
+        ─► P_raw[m] = Σ_g p_group[g] · σ(a·(θ[m,g] − b))   rồi hiệu chỉnh isotonic → P[m]
+```
+
+Nhãn train là `(a, b, g)` từ fit IRT chỉ trên câu train; đánh giá 5-fold theo `group_id`; test 305 câu chạy đúng một lần. Cấu hình chốt được chọn qua 4 vòng thử (22 cấu hình: encoder, cách đưa văn bản dài, đặc trưng thêm, đầu ra và hiệu chỉnh): log-loss 0,2465, ECE 0,0018, đoán đúng nhóm 99,0 %, p50 147 ms. Đối chứng bỏ IRT (dự đoán thẳng 12 đầu sigmoid) có log-loss thấp hơn nhưng khi dùng để chọn model lại kém 8,6 điểm, và không thêm được model mới nếu không train lại.
+
+Chi tiết tham số, kiểm chéo, các vòng thử nghiệm và giới hạn: [`docs/phuong_phap.md`](docs/phuong_phap.md). Dữ liệu, nguồn, cách xây ma trận: [`docs/du_lieu.md`](docs/du_lieu.md).
+
+### Năm chế độ
+
+`sieu_tiet_kiem 0,50 · tiet_kiem 0,80 · can_bang 0,85 · dam_bao 0,95 · dam_bao_cao 0,98`. Chế độ suy từ domain (y tế, pháp lý → dam_bao_cao), use-case (coding, SQL, tool → dam_bao), hoặc client đặt qua header `x-router-mode`; client cũng đặt được τ bất kỳ.
+
+## Quy trình đã thực hiện
+
+| Bước | Việc | Kết quả / nơi xem |
+|---|---|---|
+| 1 | Xây 3.865 request song ngữ dạng gateway doanh nghiệp từ nguồn công khai và kịch bản ứng dụng; định dạng chuẩn OpenAI | `data/benchmark/requests.jsonl`, `reports/goc/dinh_dang_request.md` |
+| 2 | Cho 12 model trả lời; chấm bằng 8 bộ chấm, giám khảo chéo hãng; kiểm mù 480 ô, rà 184 ô bị lật | 35.423 ô; `reports/goc/kiem_bo_cham.md` |
+| 3 | Fit IRT 2PL đa chiều; chọn `a` theo câu bằng CV 10-fold; bootstrap SE | `reports/goc/bao_cao_fit_irt.md`, `sai_so_theta.md` |
+| 4 | Thử 22 cấu hình bộ đoán qua 4 vòng, 5-fold OOF theo `group_id`; chốt theo log-loss + tốc độ + RAM | `reports/goc/bao_cao_train_bo_doan.md`, `thi_nghiem_bo_doan.csv` |
+| 5 | Chạy test 305 câu đúng một lần; bảng router so với model đơn; Pareto | `reports/bao_cao_test_12.md`, `docs/figures/` |
+| 6 | Chốt 5 chế độ τ; chính sách triển khai (ràng buộc, HITL, dự phòng) | `configs/policies.yaml` |
+| 7 | Đóng gói thành dịch vụ, sổ model, quy trình thêm model với regression gate | repo này |
 
 ## Điểm nổi bật
 
@@ -130,7 +189,9 @@ artifacts/      bộ đoán đã train, sổ model, bảng giá/độ trễ
 data/anchors/   3.560 câu mốc + token đếm sẵn (để chọn câu và ước tính chi phí khi thêm model)
 data/benchmark/ 3.865 request gốc (train + test), P của 12 model trên test, tham số câu test
 configs/        policies.yaml · service.yaml · judges.yaml · providers.yaml
-docs/           kiến trúc, thêm model, bộ chấm, triển khai
+docs/           phương pháp, dữ liệu, kiến trúc, thêm model, bộ chấm, triển khai, cấu hình
+reports/        bảng test 305 câu, báo cáo test; reports/goc/: báo cáo gốc (fit IRT, train bộ đoán, kiểm bộ chấm)
+training_reference/  script huấn luyện gốc (fit IRT, fold, 22 thử nghiệm, xuất model), giữ nguyên văn để tham chiếu
 ```
 
 Chi tiết từng module và luồng dữ liệu: [`docs/kien_truc.md`](docs/kien_truc.md).
