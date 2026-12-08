@@ -64,6 +64,7 @@ Xem [`bo_cham.md`](bo_cham.md). Tóm tắt kiểm mù 480 ô bằng Opus ([`repo
 | `data/benchmark/folds_x.json` | Chia fold đã dùng khi train bộ đoán |
 | `data/anchors/anchor_pool.jsonl` | 3.560 câu train với (a, b, nhóm) đã fit: kho câu mốc để thêm model |
 | `data/anchors/anchor_tokens.npz` | Token vào/ra của 4 model API trên từng câu: ước tính chi phí trước khi chạy |
+| `artifacts/predictor/v2/irt_grm_params.json` (= `v2/irt_params.json`) | IRT theo điểm GRM 3 bậc: a, b, nhóm, cách chấm của 3.560 câu train; θ 12 model; ngưỡng d (xem [v2.md](v2.md)) |
 | `artifacts/predictor/v1_retrain/irt_params.json` | a, b, nhóm của 3.560 câu train; θ của 12 model |
 | `artifacts/predictor/v1_retrain/irt_fit_analysis.json` | CV 10-fold, bootstrap, so với bản fit cũ |
 | `artifacts/predictor/v1_retrain/predictor_chosen.json` | Cấu hình bộ đoán được chọn và lý do |

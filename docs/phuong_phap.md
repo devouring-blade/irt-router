@@ -10,6 +10,8 @@ Cách thông thường là phân loại request theo chủ đề hoặc "độ k
 
 ## 2. Mô hình IRT 2PL đa chiều
 
+> Bản v2 thay 2PL bằng GRM 3 bậc trên điểm (đạt = bậc 2, cùng công thức chọn model). Xem [v2.md](v2.md). Mục này mô tả bản v1_retrain.
+
 Với câu hỏi `i` và model `m`:
 
 ```
@@ -70,7 +72,7 @@ request ─► văn bản B1 (system + user + tools + schema nối lại, cắt 
         ─► 3 LightGBM: p_group (6 lớp) · b · log a (clip ±2,5)
 ```
 
-52 đặc trưng số gồm 31 đặc trưng cấu trúc (độ dài ký tự/token/từ, phần vượt 512 token, số tool và tham số tool, số phương án trắc nghiệm, tỉ lệ dấu tiếng Việt, số dòng/đoạn, khối dài nhất, code fence, LaTeX, tỉ lệ chữ số/chữ hoa/dấu câu, URL, ngoặc JSON, dấu hỏi, gạch đầu dòng) và 21 one-hot `meta.domain` / `meta.use_case` (C4). Khi `domain`/`use_case` bỏ trống, log-loss chỉ tăng từ 0,2486 lên 0,2529 (kiểm bỏ trống 30 %).
+Bản v2 bỏ 7 đặc trưng hình thức (`n_lines`, `n_paragraphs`, `first_para_chars`, `longest_block_chars`, `has_choices`, `n_choices`, `choices_chars`) và mọi `c3_*`, còn 45 (xem [v2.md](v2.md)). Bản v1_retrain: 52 đặc trưng số gồm 31 đặc trưng cấu trúc (độ dài ký tự/token/từ, phần vượt 512 token, số tool và tham số tool, số phương án trắc nghiệm, tỉ lệ dấu tiếng Việt, số dòng/đoạn, khối dài nhất, code fence, LaTeX, tỉ lệ chữ số/chữ hoa/dấu câu, URL, ngoặc JSON, dấu hỏi, gạch đầu dòng) và 21 one-hot `meta.domain` / `meta.use_case` (C4). Khi `domain`/`use_case` bỏ trống, log-loss chỉ tăng từ 0,2486 lên 0,2529 (kiểm bỏ trống 30 %).
 
 Nhãn để train: `(a, b, g)` từ fit IRT **chỉ trên câu train**. Đánh giá: 5-fold `StratifiedGroupKFold` theo `group_id` (hai bản Việt/Anh của cùng nội dung luôn cùng fold), chấm trên 29.767 ô thật của phần giấu; tập test 305 câu chạy đúng một lần cuối.
 

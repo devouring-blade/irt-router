@@ -2,6 +2,8 @@
 
 Dịch vụ nhận một request chat (OpenAI-format), ước lượng **độ khó** của request và **năng lực** của từng model, rồi trả về **model rẻ nhất đủ tin cậy**. Không gọi model nào khi định tuyến: toàn bộ chạy trên CPU trong ~50–450 ms, ~1 GB RAM, không cần khóa API.
 
+> **Bản v2 (2026-12-09):** bộ đoán mới, train trên câu gốc và bản viết lại đã bỏ dấu vân tay benchmark, nhãn lấy từ IRT theo điểm (GRM 3 bậc). Đoán đúng nhóm trên 480 request tự nhiên: 53,1 % → 69,0 %; trên test bản viết lại: 77,7 % → 93,4 %. Chi tiết và giới hạn: [docs/v2.md](docs/v2.md). **Các bảng kết quả bên dưới là của bộ đoán v1_retrain**, chưa đo lại với v2.
+
 ## Kết quả: router so với dùng một model
 
 Tập test 305 câu, **không dùng khi train**. Cả 12 model đều trả lời thật từng câu và được chấm; không có ô nào điền giả định. Tiền là chi phí API thật của các câu đã chọn; % tiền so với chỉ dùng Carbon (model mốc, đắt thứ nhì). Thứ tự giá rẻ → đắt: Haiku, Qwen, Flash-Lite, Luna, DeepSeek, Hydrogen, Sol, Sonnet, Neon, Opus, Carbon, Astra.
@@ -108,7 +110,7 @@ Request thật chưa có đáp án của model nào, nên `(a, b, g)` phải **�
 ```
 request ─► văn bản nối lại (system + user + tools + schema), cắt 512 token
         ─► multilingual-e5-small → vector 384 chiều
-        ─► PCA-64 ‖ 52 đặc trưng số (độ dài, số tool, code, LaTeX, tỉ lệ tiếng Việt, one-hot domain/use_case…)
+        ─► PCA-64 ‖ 45 đặc trưng số ở v2 (v1_retrain: 52) (độ dài, số tool, code, LaTeX, tỉ lệ tiếng Việt, one-hot domain/use_case…)
         ─► 3 LightGBM: p_group (6 nhóm) · b · log a
         ─► P_raw[m] = Σ_g p_group[g] · σ(a·(θ[m,g] − b))   rồi hiệu chỉnh isotonic → P[m]
 ```
@@ -174,7 +176,7 @@ Docker: `docker compose up -d --build` (ảnh tự chứa encoder, chạy không
 
 ```
 src/irt_router/
-  features/     phân tích request → 52 đặc trưng số
+  features/     phân tích request → đặc trưng số (v2 dùng 45, v1_retrain 52)
   embedding/    encoder e5-small, chế độ B1 (nối, cắt 512 token), torch hoặc ONNX
   predictor/    nạp gói bộ đoán, suy ra (a, b, nhóm) và P cho mọi model
   core/         toán IRT: fit toàn bộ, fit model mới (Laplace), hiệu chỉnh, quy tắc chọn

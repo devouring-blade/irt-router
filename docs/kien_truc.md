@@ -31,7 +31,7 @@ Thời gian: nạp ~11 s (encoder + LightGBM), mỗi request p50 ≈ 125 ms, p95
 | `paths` | Đường dẫn gốc, biến môi trường, số luồng | Trên Windows đẩy cache HF/torch về `.cache/` trong dự án; đặt `OMP_NUM_THREADS=1` **trước** khi import torch (torch dùng libiomp, LightGBM dùng vcomp; nhiều luồng OpenMP trong một tiến trình từng gây access violation) |
 | `features` | Port nguyên văn bộ đặc trưng của bộ đoán đã train | Không sửa khi chưa train lại |
 | `embedding` | Encoder e5-small, nạp bằng meta device + mmap để tiết kiệm RAM; tùy chọn ONNX cho 12 lớp Transformer | `backend: onnx` trong `configs/service.yaml` |
-| `predictor` | `PredictorRuntime`: nạp gói `artifacts/predictor/v1_retrain/`, giữ sổ model trong RAM, `reload_registry()` không cần khởi động lại | Kiểm parity với bản gốc: `scripts/check_parity.py` (ΔP ≤ 3e-8 trên 305 câu) |
+| `predictor` | `PredictorRuntime`: nạp gói `artifacts/predictor/v2/` (bản cũ `v1_retrain/` vẫn giữ), giữ sổ model trong RAM, `reload_registry()` không cần khởi động lại | Kiểm parity: v2 `scripts/check_parity_v2.py` (200 câu train, lệch 0); v1_retrain `scripts/check_parity.py` (ΔP ≤ 3e-8 trên 305 câu) |
 | `core.irt` | `fit_irt` (toàn bộ), `fit_new_model` (θ model mới với a, b cố định; SD Laplace), `prob_correct`, `log_loss` | Prior θ_chung ~ N(0,1), δ ~ N(0, 0,5) |
 | `core.calibration` | Isotonic PAV đã fit, nội suy tuyến tính | `calibrator.json` |
 | `core.selection` | Rẻ nhất đạt τ; không ai đạt → P cao nhất; chuỗi dự phòng theo P giảm | Thuần hàm, có test |
@@ -47,7 +47,7 @@ Thời gian: nạp ~11 s (encoder + LightGBM), mỗi request p50 ≈ 125 ms, p95
 
 | File | Nội dung | Dùng cho |
 |---|---|---|
-| `artifacts/predictor/v1_retrain/` | `config.json` (θ 12 model, nhóm, cấu hình), `feature_scaler.json`, `lgbm_bundle.pkl` (PCA + 3 LightGBM), `calibrator.json`, `irt_params.json` (a, b, nhóm của 3.560 câu train) | Bộ đoán; `fit_new_model` |
+| `artifacts/predictor/v2/` (mặc định), `v1_retrain/` (cũ) | `config.json` (θ 12 model, nhóm, cấu hình), `feature_scaler.json`, `lgbm_bundle.pkl` (PCA + 3 LightGBM), `calibrator.json`, `irt_params.json` (a, b, nhóm của 3.560 câu train) | Bộ đoán; `fit_new_model` |
 | `artifacts/registry/models.json` | Sổ 12 model | Router |
 | `artifacts/cost_latency/` | Giá, token trung bình, độ trễ công bố | Chi phí/độ trễ ước tính |
 | `data/anchors/anchor_pool.jsonl` | 3.560 câu train với nhóm, a, b, loại chấm | Chọn câu mốc khi thêm model |

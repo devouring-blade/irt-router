@@ -27,11 +27,11 @@ Biến môi trường ghi đè `configs/service.yaml`: `IRT_ROUTER_HOST`, `IRT_R
 Cách 1, gửi ảnh:
 
 ```powershell
-docker build -t irt-router:1.0.0 .
-docker save irt-router:1.0.0 | gzip > irt-router-1.0.0.tar.gz
+docker build -t irt-router:2.0.0 .
+docker save irt-router:2.0.0 | gzip > irt-router-2.0.0.tar.gz
 ```
 
-Người nhận: `docker load < irt-router-1.0.0.tar.gz` rồi `docker run -d -p 8090:8090 --memory 2g --restart unless-stopped irt-router:1.0.0`.
+Người nhận: `docker load < irt-router-2.0.0.tar.gz` rồi `docker run -d -p 8090:8090 --memory 2g --restart unless-stopped irt-router:2.0.0`.
 
 Cách 2, đẩy lên registry (Docker Hub, GHCR, ECR) rồi họ `docker pull`.
 

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "irt-router"
-version = "1.0.0"
-description = "Router chọn model LLM theo IRT 2PL: dự đoán xác suất từng model làm đúng một request, chọn model rẻ nhất đạt ngưỡng chất lượng."
+version = "2.0.0"
+description = "Router chọn model LLM theo IRT (v2: GRM 3 bậc): dự đoán xác suất từng model làm đúng một request, chọn model rẻ nhất đạt ngưỡng chất lượng."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
