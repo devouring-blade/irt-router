@@ -114,9 +114,9 @@ def plot_pareto(out_dir: Path | None = None) -> list[Path]:
         # oracle
         ax.scatter(xf(orc), 100 * orc["acc"], marker="*", s=200, color=C_ORACLE, edgecolor="white", lw=0.8, zorder=5)
         o_right = key == "cost_usd"
-        ax.annotate("Oracle: biết trước model rẻ nhất làm đúng\n(trần lý thuyết)", (xf(orc), 100 * orc["acc"]),
-                    textcoords="offset points", xytext=(10, -2 if o_right else -12), fontsize=8, color="#7a5a1a",
-                    va="center" if o_right else "top", ha="left")
+        ax.annotate("Oracle: biết trước model rẻ nhất làm đúng\n(trần lý thuyết)" if o_right else "Oracle",
+                    (xf(orc), 100 * orc["acc"]), textcoords="offset points", xytext=(10 if o_right else -9, -2),
+                    fontsize=8, color="#7a5a1a", va="center", ha="left" if o_right else "right")
         # chú thích câu chuyện chính (chỉ hình tiền)
         if key == "cost_usd":
             r95 = next(p for p in routers if round(p["tau"], 2) == 0.95)
