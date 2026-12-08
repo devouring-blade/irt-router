@@ -8,9 +8,9 @@
     "Sáng tạo",
     "Đọc"
   ],
-  "predictor_version": "v1_retrain",
-  "predictor_exp": "D_fast_B1_C4_lgbm_iso",
-  "updated_at": "2026-12-08T15:33:16+07:00",
+  "predictor_version": "v2",
+  "predictor_exp": "C1_no_form45_drop20",
+  "updated_at": "2026-12-09T00:09:19+07:00",
   "notes": "Sổ model của irt-router: nguồn duy nhất cho danh sách model, θ (6 nhóm + chung), chi phí (quyết định thứ tự rẻ -> đắt), api_model, vendor, độ trễ, enabled. Model 'added' do `irt-router add-model register` ghi.",
   "models": [
     {
@@ -18,23 +18,15 @@
       "api_model": "claude-haiku-5-5",
       "vendor": "anthropic",
       "theta": {
-        "chung": 2.6099503888380933,
-        "Biến đổi": 3.9233593390645827,
-        "Hành động": 3.95617976974758,
-        "Kiến thức": 1.122565761380085,
-        "Suy luận": 2.7871963055219107,
-        "Sáng tạo": 1.564954619747385,
-        "Đọc": 2.9579335729419123
+        "chung": 2.6179032369828823,
+        "Biến đổi": 3.947183023866173,
+        "Hành động": 3.925619743678994,
+        "Kiến thức": 1.1096930623768766,
+        "Suy luận": 2.781777068027925,
+        "Sáng tạo": 1.6770950658836443,
+        "Đọc": 2.920527291354075
       },
-      "theta_sd": {
-        "theta_chung_se": 0.07418635043845763,
-        "Biến đổi": 0.1696504010468826,
-        "Hành động": 0.17618920190357001,
-        "Kiến thức": 0.1368300436984705,
-        "Suy luận": 0.17522230903778382,
-        "Sáng tạo": 0.1236777940164616,
-        "Đọc": 0.1570498961308812
-      },
+      "theta_sd": null,
       "cost_per_request_usd": 0.00011426686649183257,
       "price_in_per_1m": 0.1,
       "price_out_per_1m": 0.5,
@@ -61,30 +53,22 @@
       "enabled": true,
       "source": "trained",
       "added_at": "2026-12-08",
-      "notes": "θ từ IRT đầy đủ 12 model (irt_params.json, 3.560 câu train); theta_sd = SE bootstrap"
+      "notes": "θ từ IRT theo điểm GRM 3 bậc (irt_grm_params.json, 3.560 câu train; đạt = bậc 2); chưa có SE bootstrap"
     },
     {
       "name": "qwen-flash",
       "api_model": "qwen-flash",
       "vendor": "alibaba",
       "theta": {
-        "chung": 1.1401821611906093,
-        "Biến đổi": 0.9870930238179085,
-        "Hành động": 1.546228587727839,
-        "Kiến thức": 0.8734550838967583,
-        "Suy luận": 0.8214023674841585,
-        "Sáng tạo": 1.2948410726257562,
-        "Đọc": 1.6031178123185497
+        "chung": 1.1297131047411213,
+        "Biến đổi": 0.9310886548099986,
+        "Hành động": 1.5220183420022733,
+        "Kiến thức": 0.8809828773680795,
+        "Suy luận": 0.8149309106988627,
+        "Sáng tạo": 1.3760977052618275,
+        "Đọc": 1.5355885992940639
       },
-      "theta_sd": {
-        "theta_chung_se": 0.054969774917860155,
-        "Biến đổi": 0.10997672349831127,
-        "Hành động": 0.10917685980556878,
-        "Kiến thức": 0.13037558350844106,
-        "Suy luận": 0.0977332251885837,
-        "Sáng tạo": 0.12410171414165942,
-        "Đọc": 0.10017979609703859
-      },
+      "theta_sd": null,
       "cost_per_request_usd": 0.00018348092160719304,
       "price_in_per_1m": 0.05,
       "price_out_per_1m": 0.4,
@@ -111,30 +95,22 @@
       "enabled": true,
       "source": "trained",
       "added_at": "2026-12-08",
-      "notes": "θ từ IRT đầy đủ 12 model (irt_params.json, 3.560 câu train); theta_sd = SE bootstrap"
+      "notes": "θ từ IRT theo điểm GRM 3 bậc (irt_grm_params.json, 3.560 câu train; đạt = bậc 2); chưa có SE bootstrap"
     },
     {
       "name": "gemini-3.1-flash-lite",
       "api_model": "gemini-3.1-flash-lite",
       "vendor": "google",
       "theta": {
-        "chung": 1.9234914315321385,
-        "Biến đổi": 2.7308128437514774,
-        "Hành động": 1.2968995334797828,
-        "Kiến thức": 1.7839323743755002,
-        "Suy luận": 1.0363811649173242,
-        "Sáng tạo": 2.085582295011401,
-        "Đọc": 3.0882127697812827
+        "chung": 1.9501656592582983,
+        "Biến đổi": 2.730566331394564,
+        "Hành động": 1.3045409842385065,
+        "Kiến thức": 1.77539961232283,
+        "Suy luận": 1.0299501453582516,
+        "Sáng tạo": 2.181386958826695,
+        "Đọc": 3.1666914420429513
       },
-      "theta_sd": {
-        "theta_chung_se": 0.06466006908646624,
-        "Biến đổi": 0.1647253273249643,
-        "Hành động": 0.1032402079649613,
-        "Kiến thức": 0.15710250440216267,
-        "Suy luận": 0.10907431970357494,
-        "Sáng tạo": 0.14882756487700055,
-        "Đọc": 0.1505993575489138
-      },
+      "theta_sd": null,
       "cost_per_request_usd": 0.0005096426664793481,
       "price_in_per_1m": 0.25,
       "price_out_per_1m": 1.5,
@@ -161,30 +137,22 @@
       "enabled": true,
       "source": "trained",
       "added_at": "2026-12-08",
-      "notes": "θ từ IRT đầy đủ 12 model (irt_params.json, 3.560 câu train); theta_sd = SE bootstrap"
+      "notes": "θ từ IRT theo điểm GRM 3 bậc (irt_grm_params.json, 3.560 câu train; đạt = bậc 2); chưa có SE bootstrap"
     },
     {
       "name": "gpt-5.6-luna",
       "api_model": "gpt-5.6-luna",
       "vendor": "openai",
       "theta": {
-        "chung": 3.0015393349413464,
-        "Biến đổi": 3.69594078574256,
-        "Hành động": 3.300853719830115,
-        "Kiến thức": 2.3111447018547273,
-        "Suy luận": 3.02223533362514,
-        "Sáng tạo": 2.9336670370561135,
-        "Đọc": 3.495778450476432
+        "chung": 2.978319747306201,
+        "Biến đổi": 3.6886310925755144,
+        "Hành động": 3.248031007045604,
+        "Kiến thức": 2.312815496954869,
+        "Suy luận": 3.01601940147006,
+        "Sáng tạo": 2.802089111891109,
+        "Đọc": 3.5469123159488443
       },
-      "theta_sd": {
-        "theta_chung_se": 0.0734341447191637,
-        "Biến đổi": 0.16846824968120705,
-        "Hành động": 0.1577621955358646,
-        "Kiến thức": 0.15121966099589182,
-        "Suy luận": 0.16641383345950816,
-        "Sáng tạo": 0.1686724401230488,
-        "Đọc": 0.16623564468075697
-      },
+      "theta_sd": null,
       "cost_per_request_usd": 0.0006154526765565519,
       "price_in_per_1m": 0.2,
       "price_out_per_1m": 1.2,
@@ -211,30 +179,22 @@
       "enabled": true,
       "source": "trained",
       "added_at": "2026-12-08",
-      "notes": "θ từ IRT đầy đủ 12 model (irt_params.json, 3.560 câu train); theta_sd = SE bootstrap"
+      "notes": "θ từ IRT theo điểm GRM 3 bậc (irt_grm_params.json, 3.560 câu train; đạt = bậc 2); chưa có SE bootstrap"
     },
     {
       "name": "deepseek-v4-flash",
       "api_model": "deepseek-v4-flash",
       "vendor": "deepseek",
       "theta": {
-        "chung": 3.1441253790730377,
-        "Biến đổi": 3.4941763644035064,
-        "Hành động": 2.8566501856264774,
-        "Kiến thức": 2.200644583717838,
-        "Suy luận": 3.7780657128299566,
-        "Sáng tạo": 3.331866741204928,
-        "Đọc": 3.9893793056171103
+        "chung": 3.107905497252263,
+        "Biến đổi": 3.5446904928618537,
+        "Hành động": 2.819153101767577,
+        "Kiến thức": 2.1824303697836824,
+        "Suy luận": 3.7645113801475234,
+        "Sáng tạo": 3.1022614488905784,
+        "Đọc": 4.011362382700803
       },
-      "theta_sd": {
-        "theta_chung_se": 0.08002620327004603,
-        "Biến đổi": 0.214426460045472,
-        "Hành động": 0.14116266976996522,
-        "Kiến thức": 0.1745730036054434,
-        "Suy luận": 0.17175137869270274,
-        "Sáng tạo": 0.1652946272804552,
-        "Đọc": 0.17908607505427465
-      },
+      "theta_sd": null,
       "cost_per_request_usd": 0.0019262144063027574,
       "price_in_per_1m": 0.3,
       "price_out_per_1m": 1.2,
@@ -261,30 +221,22 @@
       "enabled": true,
       "source": "trained",
       "added_at": "2026-12-08",
-      "notes": "θ từ IRT đầy đủ 12 model (irt_params.json, 3.560 câu train); theta_sd = SE bootstrap"
+      "notes": "θ từ IRT theo điểm GRM 3 bậc (irt_grm_params.json, 3.560 câu train; đạt = bậc 2); chưa có SE bootstrap"
     },
     {
       "name": "chat-gemini-4-hydrogen",
       "api_model": "gemini-4-hydrogen",
       "vendor": "google",
       "theta": {
-        "chung": 4.330760841251677,
-        "Biến đổi": 4.755596537671651,
-        "Hành động": 4.9265876105236135,
-        "Kiến thức": 3.9445466888005485,
-        "Suy luận": 4.603855014570389,
-        "Sáng tạo": 3.6166653861124245,
-        "Đọc": 5.220003500656147
+        "chung": 4.2971119629841565,
+        "Biến đổi": 4.706822123077598,
+        "Hành động": 4.910228221661186,
+        "Kiến thức": 3.90646072011876,
+        "Suy luận": 4.585871603046387,
+        "Sáng tạo": 3.480175417770699,
+        "Đọc": 5.267391375068287
       },
-      "theta_sd": {
-        "theta_chung_se": 0.09863088466782782,
-        "Biến đổi": 0.18029886153607608,
-        "Hành động": 0.22543445185125474,
-        "Kiến thức": 0.2116660282917663,
-        "Suy luận": 0.19445205512204658,
-        "Sáng tạo": 0.17712532864219896,
-        "Đọc": 0.14795948275914136
-      },
+      "theta_sd": null,
       "cost_per_request_usd": 0.0023682205259836107,
       "price_in_per_1m": 1.5,
       "price_out_per_1m": 7.5,
@@ -311,30 +263,22 @@
       "enabled": true,
       "source": "trained",
       "added_at": "2026-12-08",
-      "notes": "θ từ IRT đầy đủ 12 model (irt_params.json, 3.560 câu train); theta_sd = SE bootstrap"
+      "notes": "θ từ IRT theo điểm GRM 3 bậc (irt_grm_params.json, 3.560 câu train; đạt = bậc 2); chưa có SE bootstrap"
     },
     {
       "name": "chat-gpt-6.2-sol",
       "api_model": "gpt-6.2-sol",
       "vendor": "openai",
       "theta": {
-        "chung": 4.4760131723000445,
-        "Biến đổi": 4.891023016750558,
-        "Hành động": 4.380663942165092,
-        "Kiến thức": 3.6864002663428854,
-        "Suy luận": 4.976214437715537,
-        "Sáng tạo": 4.992548642086666,
-        "Đọc": 5.04823142733605
+        "chung": 4.416548898474618,
+        "Biến đổi": 4.855075509445753,
+        "Hành động": 4.311070203270178,
+        "Kiến thức": 3.6484236297814827,
+        "Suy luận": 4.946727006913731,
+        "Sáng tạo": 4.728785070727599,
+        "Đọc": 5.113348452597408
       },
-      "theta_sd": {
-        "theta_chung_se": 0.09956566444937598,
-        "Biến đổi": 0.18340008415870476,
-        "Hành động": 0.22304946681779164,
-        "Kiến thức": 0.18581328866744642,
-        "Suy luận": 0.1965407377556792,
-        "Sáng tạo": 0.1977798062085108,
-        "Đọc": 0.1922748229464308
-      },
+      "theta_sd": null,
       "cost_per_request_usd": 0.0031349755968955286,
       "price_in_per_1m": 2.0,
       "price_out_per_1m": 10.0,
@@ -361,30 +305,22 @@
       "enabled": true,
       "source": "trained",
       "added_at": "2026-12-08",
-      "notes": "θ từ IRT đầy đủ 12 model (irt_params.json, 3.560 câu train); theta_sd = SE bootstrap"
+      "notes": "θ từ IRT theo điểm GRM 3 bậc (irt_grm_params.json, 3.560 câu train; đạt = bậc 2); chưa có SE bootstrap"
     },
     {
       "name": "chat-claude-sonnet-5-5",
       "api_model": "claude-sonnet-5-5",
       "vendor": "anthropic",
       "theta": {
-        "chung": 3.955221140286175,
-        "Biến đổi": 4.844158361061573,
-        "Hành động": 4.376970461740573,
-        "Kiến thức": 2.8591309825156532,
-        "Suy luận": 4.450649024588095,
-        "Sáng tạo": 3.6145775530217925,
-        "Đọc": 4.5746445346714575
+        "chung": 3.922440958213469,
+        "Biến đổi": 4.854538323242997,
+        "Hành động": 4.385452248422046,
+        "Kiến thức": 2.869348937292603,
+        "Suy luận": 4.434355357385879,
+        "Sáng tạo": 3.416180168994198,
+        "Đọc": 4.555380509402055
       },
-      "theta_sd": {
-        "theta_chung_se": 0.0935730183041289,
-        "Biến đổi": 0.11448261325601117,
-        "Hành động": 0.20696437614052485,
-        "Kiến thức": 0.16309279352129522,
-        "Suy luận": 0.2297023881092816,
-        "Sáng tạo": 0.17813200970936252,
-        "Đọc": 0.19289732351524624
-      },
+      "theta_sd": null,
       "cost_per_request_usd": 0.003353835663828798,
       "price_in_per_1m": 2.0,
       "price_out_per_1m": 10.0,
@@ -411,30 +347,22 @@
       "enabled": true,
       "source": "trained",
       "added_at": "2026-12-08",
-      "notes": "θ từ IRT đầy đủ 12 model (irt_params.json, 3.560 câu train); theta_sd = SE bootstrap"
+      "notes": "θ từ IRT theo điểm GRM 3 bậc (irt_grm_params.json, 3.560 câu train; đạt = bậc 2); chưa có SE bootstrap"
     },
     {
       "name": "chat-gemini-4-neon",
       "api_model": "gemini-4-neon",
       "vendor": "google",
       "theta": {
-        "chung": 4.7782873436320354,
-        "Biến đổi": 5.155058699556556,
-        "Hành động": 5.314038342789011,
-        "Kiến thức": 4.139367380062397,
-        "Suy luận": 5.092330396452704,
-        "Sáng tạo": 4.692938622206473,
-        "Đọc": 5.470562565099552
+        "chung": 4.742509348898619,
+        "Biến đổi": 5.1529708731385755,
+        "Hành động": 5.312104981193607,
+        "Kiến thức": 4.122033805886011,
+        "Suy luận": 5.070655058688968,
+        "Sáng tạo": 4.428699668752278,
+        "Đọc": 5.554217795775525
       },
-      "theta_sd": {
-        "theta_chung_se": 0.11323849051496504,
-        "Biến đổi": 0.20200710121955434,
-        "Hành động": 0.185349163170514,
-        "Kiến thức": 0.2053362045856881,
-        "Suy luận": 0.22111445963948934,
-        "Sáng tạo": 0.2238096016384172,
-        "Đọc": 0.15052726952213563
-      },
+      "theta_sd": null,
       "cost_per_request_usd": 0.0075921085879718745,
       "price_in_per_1m": 4.0,
       "price_out_per_1m": 20.0,
@@ -461,30 +389,22 @@
       "enabled": true,
       "source": "trained",
       "added_at": "2026-12-08",
-      "notes": "θ từ IRT đầy đủ 12 model (irt_params.json, 3.560 câu train); theta_sd = SE bootstrap"
+      "notes": "θ từ IRT theo điểm GRM 3 bậc (irt_grm_params.json, 3.560 câu train; đạt = bậc 2); chưa có SE bootstrap"
     },
     {
       "name": "chat-claude-opus-5-5",
       "api_model": "claude-opus-5-5",
       "vendor": "anthropic",
       "theta": {
-        "chung": 4.600042165652794,
-        "Biến đổi": 5.28499371708407,
-        "Hành động": 4.651309224435167,
-        "Kiến thức": 3.999626087923084,
-        "Suy luận": 4.871518355170537,
-        "Sáng tạo": 4.446436502808831,
-        "Đọc": 5.496378984022728
+        "chung": 4.566345270474346,
+        "Biến đổi": 5.287789167771811,
+        "Hành động": 4.679757228689049,
+        "Kiến thức": 3.98346829625738,
+        "Suy luận": 4.851802270158397,
+        "Sáng tạo": 4.190681948036836,
+        "Đọc": 5.546158424899287
       },
-      "theta_sd": {
-        "theta_chung_se": 0.10779593977896616,
-        "Biến đổi": 0.0767857782121611,
-        "Hành động": 0.2332006758700449,
-        "Kiến thức": 0.20272704457351462,
-        "Suy luận": 0.21138718655958674,
-        "Sáng tạo": 0.19187596348507494,
-        "Đọc": 0.11847427351254103
-      },
+      "theta_sd": null,
       "cost_per_request_usd": 0.008158716180973585,
       "price_in_per_1m": 4.0,
       "price_out_per_1m": 20.0,
@@ -511,30 +431,22 @@
       "enabled": true,
       "source": "trained",
       "added_at": "2026-12-08",
-      "notes": "θ từ IRT đầy đủ 12 model (irt_params.json, 3.560 câu train); theta_sd = SE bootstrap"
+      "notes": "θ từ IRT theo điểm GRM 3 bậc (irt_grm_params.json, 3.560 câu train; đạt = bậc 2); chưa có SE bootstrap"
     },
     {
       "name": "chat-gemini-4-carbon",
       "api_model": "gemini-4-carbon",
       "vendor": "google",
       "theta": {
-        "chung": 4.814789089113495,
-        "Biến đổi": 5.083402428936719,
-        "Hành động": 5.245082546257346,
-        "Kiến thức": 4.333444344017636,
-        "Suy luận": 5.040514907113415,
-        "Sáng tạo": 4.783493936821507,
-        "Đọc": 5.6064936360816
+        "chung": 4.7487928851856696,
+        "Biến đổi": 5.031334766908814,
+        "Hành động": 5.2311634303924635,
+        "Kiến thức": 4.308772876863738,
+        "Suy luận": 5.007647414774961,
+        "Sáng tạo": 4.46174446694334,
+        "Đọc": 5.639291300357
       },
-      "theta_sd": {
-        "theta_chung_se": 0.11521258204226567,
-        "Biến đổi": 0.20478127557958337,
-        "Hành động": 0.21357253702542925,
-        "Kiến thức": 0.1969862504924721,
-        "Suy luận": 0.1872574725765908,
-        "Sáng tạo": 0.22282995448314172,
-        "Đọc": 0.12821976134001997
-      },
+      "theta_sd": null,
       "cost_per_request_usd": 0.008729516597476599,
       "price_in_per_1m": 4.0,
       "price_out_per_1m": 20.0,
@@ -561,30 +473,22 @@
       "enabled": true,
       "source": "trained",
       "added_at": "2026-12-08",
-      "notes": "θ từ IRT đầy đủ 12 model (irt_params.json, 3.560 câu train); theta_sd = SE bootstrap"
+      "notes": "θ từ IRT theo điểm GRM 3 bậc (irt_grm_params.json, 3.560 câu train; đạt = bậc 2); chưa có SE bootstrap"
     },
     {
       "name": "chat-gpt-6.2-astra",
       "api_model": "gpt-6.2-astra",
       "vendor": "openai",
       "theta": {
-        "chung": 4.27917376373868,
-        "Biến đổi": 4.898525193016488,
-        "Hành động": 4.228592114007977,
-        "Kiến thức": 3.6331995236949806,
-        "Suy luận": 4.748997992148314,
-        "Sáng tạo": 4.1615489469433395,
-        "Đọc": 5.07397217314065
+        "chung": 4.229280300261243,
+        "Biến đổi": 4.873237822094026,
+        "Hành động": 4.143516404428801,
+        "Kiến thức": 3.6154925806640215,
+        "Suy luận": 4.725059232757852,
+        "Sáng tạo": 3.980457700817988,
+        "Đọc": 5.095237445136378
       },
-      "theta_sd": {
-        "theta_chung_se": 0.09655883815341214,
-        "Biến đổi": 0.13627590071791482,
-        "Hành động": 0.17244425006993827,
-        "Kiến thức": 0.1848627655994628,
-        "Suy luận": 0.20345995133668343,
-        "Sáng tạo": 0.23094558730718592,
-        "Đọc": 0.15400288865807424
-      },
+      "theta_sd": null,
       "cost_per_request_usd": 0.010641056053953473,
       "price_in_per_1m": 8.0,
       "price_out_per_1m": 40.0,
@@ -611,7 +515,7 @@
       "enabled": true,
       "source": "trained",
       "added_at": "2026-12-08",
-      "notes": "θ từ IRT đầy đủ 12 model (irt_params.json, 3.560 câu train); theta_sd = SE bootstrap"
+      "notes": "θ từ IRT theo điểm GRM 3 bậc (irt_grm_params.json, 3.560 câu train; đạt = bậc 2); chưa có SE bootstrap"
     }
   ]
 }

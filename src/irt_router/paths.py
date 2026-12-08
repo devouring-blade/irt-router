@@ -28,7 +28,7 @@ def _find_root() -> Path:
 
 ROOT = _find_root()
 ARTIFACTS = ROOT / "artifacts"
-PREDICTOR_DIR = Path(os.environ.get("IRT_ROUTER_PREDICTOR") or (ARTIFACTS / "predictor" / "v1_retrain"))
+PREDICTOR_DIR = Path(os.environ.get("IRT_ROUTER_PREDICTOR") or (ARTIFACTS / "predictor" / "v2"))
 REGISTRY_PATH = Path(os.environ.get("IRT_ROUTER_REGISTRY") or (ARTIFACTS / "registry" / "models.json"))
 COST_LATENCY_TABLE = ARTIFACTS / "cost_latency" / "cost_latency_table.json"
 LATENCY_PUBLIC = ARTIFACTS / "cost_latency" / "latency_public.json"

@@ -1,6 +1,7 @@
 """Dựng sổ model `artifacts/registry/models.json` (12 model đã train) từ gói bộ đoán và bảng chi phí / độ trễ.
 
-θ lấy NGUYÊN VĂN từ config.json của bộ đoán (giữ parity từng bit). theta_sd = SE bootstrap trong irt_params.json.
+θ lấy NGUYÊN VĂN từ config.json của bộ đoán (giữ parity từng bit). theta_sd = SE bootstrap trong irt_params.json
+(v2: IRT theo điểm GRM 3 bậc fit với B=0 nên chưa có SE -> theta_sd = null).
 Chi phí mỗi request = mean_cost_usd_train trong cost_latency_table.json. Độ trễ = latency_public.json (estimated).
 Chạy: python scripts/build_registry.py
 """
@@ -34,6 +35,12 @@ VENDOR_OF = {
 }
 
 
+NOTE_BY_VERSION = {
+    "v1_retrain": "θ từ IRT 2PL đầy đủ 12 model (irt_params.json, 3.560 câu train); theta_sd = SE bootstrap",
+    "v2": "θ từ IRT theo điểm GRM 3 bậc (irt_grm_params.json, 3.560 câu train; đạt = bậc 2); chưa có SE bootstrap",
+}
+
+
 def main() -> None:
     cfg = json.loads((paths.PREDICTOR_DIR / "config.json").read_text(encoding="utf-8"))
     irt = json.loads((paths.PREDICTOR_DIR / "irt_params.json").read_text(encoding="utf-8"))
@@ -46,7 +53,7 @@ def main() -> None:
         vendor, api_model = VENDOR_OF[name]
         row = ct["models"][name]
         vrow = vendors.get(api_model, {})
-        se = irt.get("bootstrap_se", {}).get(name, {})
+        se = (irt.get("bootstrap_se") or {}).get(name, {})
         latency = None
         if name in lat and lat[name].get("ttfat_s") is not None and lat[name].get("tok_s") is not None:
             latency = {"ttfat_s": float(lat[name]["ttfat_s"]), "tok_s": float(lat[name]["tok_s"]),
@@ -71,7 +78,7 @@ def main() -> None:
             "enabled": True,
             "source": "trained",
             "added_at": "2026-12-08",
-            "notes": "θ từ IRT đầy đủ 12 model (irt_params.json, 3.560 câu train); theta_sd = SE bootstrap",
+            "notes": NOTE_BY_VERSION.get(cfg["version"], NOTE_BY_VERSION["v1_retrain"]),
         })
     reg = {
         "schema_version": SCHEMA_VERSION,
