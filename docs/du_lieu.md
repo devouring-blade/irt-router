@@ -72,7 +72,17 @@ Xem [`bo_cham.md`](bo_cham.md). Tóm tắt kiểm mù 480 ô bằng Opus ([`repo
 | `artifacts/predictor/v1_retrain/irt_fit_analysis.json` | CV 10-fold, bootstrap, so với bản fit cũ |
 | `artifacts/predictor/v1_retrain/predictor_chosen.json` | Cấu hình bộ đoán được chọn và lý do |
 
-Không có trong repo: 6 file SQLite của BIRD (581 MB) cho `sql_exec`, câu trả lời nguyên văn của 35.423 ô (chỉ có đúng/sai và tiền).
+Thêm từ 2026-12-09:
+
+| File | Nội dung |
+|---|---|
+| `data/benchmark/matrix.jsonl.gz` | Câu trả lời nguyên văn của 35.423 ô (model, câu), kèm điểm, giám khảo, token, tiền. Nén gzip, 13 MB (gốc 51 MB) |
+| `data/embeddings/A2_e5_small.npy` + `.ids.json` + `.meta.json` | Embedding e5-small (384 chiều) của 3.865 câu gốc, thứ tự theo `.ids.json` |
+| `data/embeddings/A2_e5_small_rewritten.npy` + `.ids.json` + `.meta.json` | Embedding e5-small của 3.560 bản viết lại (chỉ train) |
+| `data/v2_train/features_v2.parquet` | Bảng đặc trưng dùng để train bộ đoán v2 |
+| `data/v2_train/folds.json`, `folds_base.json`, `ids.json`, `base_train_ids.json`, `prepare_meta.json` | Chia fold và danh sách id lúc train v2 |
+
+Không có trong repo: 6 file SQLite của BIRD (581 MB) cho `sql_exec`. Tải từ trang BIRD-bench (bộ dev), đặt vào `data/benchmark/sql_dbs/<tên_db>.sqlite`.
 
 ## 7. Dữ liệu thêm ở bản v2
 
