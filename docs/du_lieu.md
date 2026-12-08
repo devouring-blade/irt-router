@@ -74,6 +74,45 @@ Xem [`bo_cham.md`](bo_cham.md). Tóm tắt kiểm mù 480 ô bằng Opus ([`repo
 
 Không có trong repo: 6 file SQLite của BIRD (581 MB) cho `sql_exec`, câu trả lời nguyên văn của 35.423 ô (chỉ có đúng/sai và tiền).
 
-## 7. Giấy phép
+## 7. Dữ liệu thêm ở bản v2
+
+### 7.1. Điểm ô: `data/benchmark/cell_scores.jsonl`
+
+35.423 dòng. Mỗi dòng là một ô (model, câu) có câu trả lời thật, tính cả train lẫn test. Điểm lấy từ câu trả lời đã có, **không chấm lại, không gọi API**.
+
+```json
+{"item_id": "suyluan_0002", "model": "chat-claude-haiku-5-5", "run": 1, "split": "train", "grading": "code_tests",
+ "score_0_10": 10.0, "score_source": "tests_ratio", "score_raw": 10.0, "adjust": null, "bucket": 2}
+```
+
+| Trường | Ý nghĩa |
+|---|---|
+| `score_0_10` | Điểm cuối cùng, thang 0–10 |
+| `score_source` | Nguồn điểm: `judge_score` (giám khảo, 13.935 ô), `pass` (đúng/sai → 0 hoặc 10, 11.798 ô), `arg_ratio` (tỉ lệ tham số tool đúng, 4.550 ô), `field_ratio` (tỉ lệ trường JSON đúng, 2.780 ô), `fallback_pass` (không tính được tỉ lệ nên dùng đúng/sai, 1.644 ô, phần lớn câu "không gọi tool"), `tests_ratio` (tỉ lệ test code qua, 583 ô), `ifeval_score` (132 ô) |
+| `score_raw` | Điểm trước khi đối chiếu với đạt/trượt cũ |
+| `adjust` | Chỉnh khi đối chiếu (chỉ code/json/tool): `pass_true_to_10` (292 ô: đạt theo bộ chấm cũ, kể cả qua xét lại bằng LLM, nên lên 10), `pass_false_to_0` (21 ô), `null_to_0` (1 ô model không trả lời) |
+| `bucket` | Bậc dùng cho GRM: 0, 1 hoặc 2 (2 = đạt). Cách quy đổi theo loại chấm: [v2.md](v2.md) mục 2 |
+
+### 7.2. Bản viết lại: `data/benchmark/requests_rewritten.jsonl`
+
+3.865 dòng, **cùng `id`, `split` và định dạng** với `requests.jsonl` (mục 2). Chỉ có `request` đổi: câu hỏi được viết lại cho tự nhiên và bỏ dấu vân tay benchmark, như đuôi "Chỉ trả lời …", khung "A. B. C. D." đặt riêng, "Complete the function", khối `assert`. Nội dung, đáp án, tool và schema giữ nguyên. Train v2 chỉ dùng các dòng `split = train`, đặt cùng fold với câu gốc. Dòng test chỉ dùng để đo (`reports/danh_gia_truoc_sau/`).
+
+### 7.3. Bộ phụ: `data/bo_phu/requests_natural_v2.jsonl`
+
+480 request tự nhiên (6 nhóm × 80), không trùng `requests.jsonl`, dùng để đo bộ đoán nhóm. Định dạng giống mục 2, có thêm khối `label`:
+
+| Trường của `label` | Ý nghĩa |
+|---|---|
+| `operation`, `subtype` | Nhóm hành vi và loại con (nhãn đúng để so) |
+| `language` | `vi`, `en` hoặc `mixed` |
+| `metadata_mode` | `domain_and_use_case`, `domain_only` hoặc `none` (mỗi kiểu 160 câu): request có gửi metadata hay không |
+| `n_turns`, `has_system`, `has_tools`, `has_response_format`, `has_document` | Hình dạng request |
+| `difficulty_est`, `difficulty_basis` | Độ khó ước tính và căn cứ |
+| `variant`, `variant_of` | Biến thể (ví dụ `bo_dau`: bỏ dấu tiếng Việt) và câu gốc của nó |
+| `source`, `source_id`, `seen_source` | Nguồn; `seen_source` = nguồn đó có trong dữ liệu train hay không |
+
+Cách soát và thay câu: `data/bo_phu/README.md`.
+
+## 8. Giấy phép
 
 Mỗi nguồn giữ giấy phép riêng (MIT, Apache-2.0, CC BY, CC BY-SA, một số chỉ cho nghiên cứu như ViGEText, HLE cần đồng ý điều khoản). Dữ liệu trong repo dùng cho nghiên cứu và đánh giá; kiểm tra giấy phép từng nguồn trước khi dùng thương mại.
