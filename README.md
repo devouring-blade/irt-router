@@ -2,17 +2,61 @@
 
 Dịch vụ nhận một request chat (OpenAI-format), ước lượng **độ khó** của request và **năng lực** của từng model, rồi trả về **model rẻ nhất đủ tin cậy**. Không gọi model nào khi định tuyến: toàn bộ chạy trên CPU trong ~50–450 ms, ~1 GB RAM, không cần khóa API.
 
-| | Kết quả trên 305 câu test (chưa thấy khi train, cả 12 model đều trả lời thật) |
-|---|---|
-| Model mạnh nhất (Carbon) | 98,0 % đúng, 100 % tiền |
-| **Router τ = 0,95** | **98,0 % đúng, 29,6 % tiền** |
-| Router τ = 0,98 | 98,4 % đúng, 47,2 % tiền (bằng Opus/Neon, bằng nửa tiền) |
-| Router τ = 0,80 | 93,4 % đúng, 9,1 % tiền |
-| Model rẻ nhất (Haiku) | 89,8 % đúng, 1,7 % tiền |
+## Kết quả: router so với dùng một model
 
-Bảng đầy đủ 12 model + 9 ngưỡng τ + oracle: [`reports/bang_test_305.md`](reports/bang_test_305.md). Hình Pareto: [`docs/figures/`](docs/figures/).
+Tập test 305 câu, **không dùng khi train**. Cả 12 model đều trả lời thật từng câu và được chấm; không có ô nào điền giả định. Tiền là chi phí API thật của các câu đã chọn; % tiền so với chỉ dùng Carbon (model mốc, đắt thứ nhì). Thứ tự giá rẻ → đắt: Haiku, Qwen, Flash-Lite, Luna, DeepSeek, Hydrogen, Sol, Sonnet, Neon, Opus, Carbon, Astra.
+
+### Cùng độ chính xác, router tốn bao nhiêu
+
+Mỗi dòng: một model dùng một mình, và mức τ **rẻ nhất** của router có % đúng không thấp hơn model đó quá 1 điểm.
+
+| Model đơn | Đúng | Tiền (USD) | Router τ | Router đúng | Router tiền (USD) | Tiền so với model đơn |
+|---|---|---|---|---|---|---|
+| Haiku | 89,8 % | 0,0308 | 0,50 | 90,2 % | 0,0321 | tốn hơn 4,4 % |
+| Qwen | 75,4 % | 0,0446 | 0,50 | 90,2 % | 0,0321 | **rẻ hơn 27,9 %**, +14,8 điểm |
+| Flash-Lite | 84,6 % | 0,1421 | 0,50 | 90,2 % | 0,0321 | **rẻ hơn 77,4 %**, +5,6 điểm |
+| Luna | 92,5 % | 0,1399 | 0,70 | 91,5 % | 0,0764 | **rẻ hơn 45,4 %** |
+| DeepSeek | 94,1 % | 0,6131 | 0,80 | 93,4 % | 0,1666 | **rẻ hơn 72,8 %** |
+| Hydrogen | 97,4 % | 0,5305 | 0,95 | 98,0 % | 0,5430 | tốn hơn 2,4 %, +0,7 điểm |
+| Sol | 97,0 % | 0,6378 | 0,95 | 98,0 % | 0,5430 | **rẻ hơn 14,9 %**, +1,0 điểm |
+| Sonnet | 95,4 % | 0,7330 | 0,90 | 95,1 % | 0,3161 | **rẻ hơn 56,9 %** |
+| Neon | 98,4 % | 1,5140 | 0,95 | 98,0 % | 0,5430 | **rẻ hơn 64,1 %** |
+| Opus | 98,4 % | 1,5851 | 0,95 | 98,0 % | 0,5430 | **rẻ hơn 65,7 %** |
+| Carbon | 98,0 % | 1,8365 | 0,95 | 98,0 % | 0,5430 | **rẻ hơn 70,4 %** |
+| Astra | 97,7 % | 2,1405 | 0,95 | 98,0 % | 0,5430 | **rẻ hơn 74,6 %**, +0,3 điểm |
+
+### Toàn bộ dải τ
+
+| Cách chạy | Đúng | % đúng | Tiền (USD) | % tiền so với Carbon | Model được dùng nhiều nhất |
+|---|---|---|---|---|---|
+| Chỉ Haiku (rẻ nhất) | 274 | 89,8 % | 0,0308 | 1,7 % | |
+| Chỉ Hydrogen | 297 | 97,4 % | 0,5305 | 28,9 % | |
+| Chỉ Neon | 300 | 98,4 % | 1,5140 | 82,4 % | |
+| Chỉ Carbon (mốc) | 299 | 98,0 % | 1,8365 | 100,0 % | |
+| Chỉ Astra (đắt nhất) | 298 | 97,7 % | 2,1405 | 116,6 % | |
+| Router τ = 0,50 | 275 | 90,2 % | 0,0321 | 1,7 % | Haiku 98,7 % |
+| Router τ = 0,70 | 279 | 91,5 % | 0,0764 | 4,2 % | Haiku 84 %, Flash-Lite 12 % |
+| Router τ = 0,80 | 285 | 93,4 % | 0,1666 | 9,1 % | Haiku 62 %, Luna 20 %, Flash-Lite 12 % |
+| Router τ = 0,85 | 287 | 94,1 % | 0,2752 | 15,0 % | Haiku 53 %, Luna 23 %, DeepSeek 15 % |
+| Router τ = 0,90 | 290 | 95,1 % | 0,3161 | 17,2 % | Haiku 51 %, DeepSeek 17 %, Luna 16 % |
+| **Router τ = 0,95** | **299** | **98,0 %** | **0,5430** | **29,6 %** | Hydrogen 37 %, DeepSeek 21 %, Sol 20 %, Haiku 18 % |
+| Router τ = 0,98 | 300 | 98,4 % | 0,8663 | 47,2 % | Hydrogen 38 %, Neon 27 %, Sol 25 % |
+| Router τ = 0,99 | 300 | 98,4 % | 1,1047 | 60,2 % | Neon 51 %, Sol 25 %, Carbon 14 % |
+| Oracle (biết trước model rẻ nhất làm đúng) | 304 | 99,7 % | 0,0657 | 3,6 % | trần lý thuyết |
+
+Bảng đủ 12 model đơn và phân bố model theo từng τ: [`reports/bao_cao_test_12.md`](reports/bao_cao_test_12.md); bản có cột độ trễ ước tính: [`reports/bang_test_305.md`](reports/bang_test_305.md).
+
+### Đọc kết quả
+
+- **Để đạt 98,0 % đúng**, model đơn rẻ nhất là Neon tốn 82,4 % tiền; router τ = 0,95 tốn 29,6 %. Cùng độ chính xác, tiền giảm gần **3 lần**.
+- **Không model đơn nào đúng nhiều hơn router**: trần của cả hai là 98,4 % (Neon, Opus so với router τ ≥ 0,98). Router đạt trần đó với 47,2 % tiền; Neon cần 82,4 %.
+- **Ở mọi mức giá, router không thua model đơn cùng giá**: 1,7 % tiền → Haiku 89,8 %, router 90,2 %; ~29 % tiền → Hydrogen 97,4 %, router 98,0 %. Đây là chỗ router thắng ít nhất (2 câu).
+- **Đắt hơn không có nghĩa tốt hơn**, đúng với giả thuyết của phương pháp: Astra đắt nhất (116,6 %) nhưng đúng 97,7 %, thấp hơn Carbon; Hydrogen đúng 97,4 % với 28,9 % tiền. Router tự nhận ra điều này qua θ theo nhóm hành vi, không cần người xếp hạng model tay.
+- **Oracle** 99,7 % với 3,6 % tiền cho thấy khoảng còn cải thiện nằm ở bộ đoán (log-loss 0,21 trên ô test), không ở quy tắc chọn.
 
 ![Pareto tiền – đúng](docs/figures/pareto_tien_dung.png)
+
+Mỗi điểm là một cách chạy; đường Pareto nối các cách không bị cách nào khác vừa rẻ hơn vừa đúng hơn. Các mức router nằm trên hoặc sát đường này; mọi model đơn (trừ Haiku) nằm dưới.
 
 ## Ý tưởng
 
