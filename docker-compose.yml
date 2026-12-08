@@ -1,0 +1,16 @@
+services:
+  irt-router:
+    build: .
+    image: irt-router:latest
+    container_name: irt-router
+    ports:
+      - "8090:8090"
+    environment:
+      IRT_ROUTER_ADMIN_TOKEN: ${IRT_ROUTER_ADMIN_TOKEN:-}
+      IRT_ROUTER_LOG_TEXT: "false"
+    volumes:
+      - ./logs:/app/logs
+      # Đổi sổ model mà không build lại ảnh:
+      - ./artifacts/registry:/app/artifacts/registry
+    mem_limit: 2g
+    restart: unless-stopped
