@@ -62,6 +62,9 @@ Xem [`bo_cham.md`](bo_cham.md). Tóm tắt kiểm mù 480 ô bằng Opus ([`repo
 | `data/benchmark/test_P_12.npz` | P của bộ đoán cho 12 model trên test (kiểm parity) |
 | `data/benchmark/test_item_params.npz` | (a, b, p_group) của 305 câu test |
 | `data/benchmark/folds_x.json` | Chia fold đã dùng khi train bộ đoán |
+| `data/benchmark/cell_scores.jsonl` | Điểm 0–10 và bậc 0/1/2 của 35.423 ô (12 model × câu): đầu vào của IRT theo điểm v2 |
+| `data/benchmark/requests_rewritten.jsonl` | Bản viết lại bỏ dấu vân tay benchmark của 3.865 câu (cùng id). Chỉ phần train được dùng để train v2 |
+| `data/bo_phu/` | 480 request tự nhiên để đo bộ đoán nhóm (xem `data/bo_phu/README.md`) |
 | `data/anchors/anchor_pool.jsonl` | 3.560 câu train với (a, b, nhóm) đã fit: kho câu mốc để thêm model |
 | `data/anchors/anchor_tokens.npz` | Token vào/ra của 4 model API trên từng câu: ước tính chi phí trước khi chạy |
 | `artifacts/predictor/v2/irt_grm_params.json` (= `v2/irt_params.json`) | IRT theo điểm GRM 3 bậc: a, b, nhóm, cách chấm của 3.560 câu train; θ 12 model; ngưỡng d (xem [v2.md](v2.md)) |
