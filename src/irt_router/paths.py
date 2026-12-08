@@ -2,7 +2,7 @@
 
 Mọi đường dẫn tương đối với thư mục gốc project (nơi có pyproject.toml), có thể ghi đè bằng biến môi trường:
   IRT_ROUTER_ROOT        gốc project
-  IRT_ROUTER_PREDICTOR   gói bộ đoán (mặc định artifacts/predictor/v1_retrain)
+  IRT_ROUTER_PREDICTOR   gói bộ đoán (mặc định artifacts/predictor/v2; bản cũ: artifacts/predictor/v1_retrain)
   IRT_ROUTER_REGISTRY    sổ model (mặc định artifacts/registry/models.json)
   IRT_ROUTER_NUM_THREADS số luồng CPU cho torch (mặc định 1: bản đã đo p50 147 ms, RAM đỉnh < 1 GB)
 
