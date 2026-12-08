@@ -10,20 +10,22 @@ Tập test 305 câu, **không dùng khi train**. Cả 12 model đều trả lờ
 
 Mỗi dòng: một model dùng một mình, và mức τ **rẻ nhất** của router có % đúng không thấp hơn model đó quá 1 điểm.
 
-| Model đơn | Đúng | Tiền (USD) | Router τ | Router đúng | Router tiền (USD) | Tiền so với model đơn |
-|---|---|---|---|---|---|---|
-| Haiku | 89,8 % | 0,0308 | 0,50 | 90,2 % | 0,0321 | tốn hơn 4,4 % |
-| Qwen | 75,4 % | 0,0446 | 0,50 | 90,2 % | 0,0321 | **rẻ hơn 27,9 %**, +14,8 điểm |
-| Flash-Lite | 84,6 % | 0,1421 | 0,50 | 90,2 % | 0,0321 | **rẻ hơn 77,4 %**, +5,6 điểm |
-| Luna | 92,5 % | 0,1399 | 0,70 | 91,5 % | 0,0764 | **rẻ hơn 45,4 %** |
-| DeepSeek | 94,1 % | 0,6131 | 0,80 | 93,4 % | 0,1666 | **rẻ hơn 72,8 %** |
-| Hydrogen | 97,4 % | 0,5305 | 0,95 | 98,0 % | 0,5430 | tốn hơn 2,4 %, +0,7 điểm |
-| Sol | 97,0 % | 0,6378 | 0,95 | 98,0 % | 0,5430 | **rẻ hơn 14,9 %**, +1,0 điểm |
-| Sonnet | 95,4 % | 0,7330 | 0,90 | 95,1 % | 0,3161 | **rẻ hơn 56,9 %** |
-| Neon | 98,4 % | 1,5140 | 0,95 | 98,0 % | 0,5430 | **rẻ hơn 64,1 %** |
-| Opus | 98,4 % | 1,5851 | 0,95 | 98,0 % | 0,5430 | **rẻ hơn 65,7 %** |
-| Carbon | 98,0 % | 1,8365 | 0,95 | 98,0 % | 0,5430 | **rẻ hơn 70,4 %** |
-| Astra | 97,7 % | 2,1405 | 0,95 | 98,0 % | 0,5430 | **rẻ hơn 74,6 %**, +0,3 điểm |
+| Model đơn | Đúng | Tiền (USD) | Router τ | Router đúng | Router tiền (USD) | Tiền so với model đơn | Độ đúng so với model đơn | Nhận xét |
+|---|---|---|---|---|---|---|---|---|
+| Haiku | 89,8 % | 0,0308 | 0,50 | 90,2 % | 0,0321 | **tốn hơn 4,4 %** | +0,3 điểm | Cùng mức 1,7 % tiền so với Carbon, router đúng hơn 1 câu. |
+| Qwen | 75,4 % | 0,0446 | 0,50 | 90,2 % | 0,0321 | **rẻ hơn 27,9 %** | +14,8 điểm | Qwen vừa đắt hơn Haiku vừa đúng ít hơn; router không bao giờ cần tới. |
+| Flash-Lite | 84,6 % | 0,1421 | 0,50 | 90,2 % | 0,0321 | **rẻ hơn 77,4 %** | +5,6 điểm | Như Qwen: bị Haiku và router bỏ xa ở cả hai trục. |
+| Luna | 92,5 % | 0,1399 | 0,70 | 91,5 % | 0,0764 | **rẻ hơn 45,4 %** | −1,0 điểm | Luna tốn 7,6 % tiền; router tốn 4,2 % đạt gần tương đương (thua 3 câu). |
+| DeepSeek | 94,1 % | 0,6131 | 0,80 | 93,4 % | 0,1666 | **rẻ hơn 72,8 %** | −0,7 điểm | DeepSeek tốn 33,4 %; router τ = 0,85 đạt đúng bằng 94,1 % với 15,0 %. |
+| Hydrogen | 97,4 % | 0,5305 | 0,95 | 98,0 % | 0,5430 | **tốn hơn 2,4 %** | +0,7 điểm | Model đơn tốt nhất về giá/chất lượng; router gần cùng giá, hơn 2 câu. Đây là mức router thắng ít nhất. |
+| Sol | 97,0 % | 0,6378 | 0,95 | 98,0 % | 0,5430 | **rẻ hơn 14,9 %** | +1,0 điểm | Router vừa rẻ hơn vừa đúng hơn. |
+| Sonnet | 95,4 % | 0,7330 | 0,90 | 95,1 % | 0,3161 | **rẻ hơn 56,9 %** | −0,3 điểm | Sonnet tốn 39,9 %; router đạt 95,1 % với 17,2 %. |
+| Neon | 98,4 % | 1,5140 | 0,95 | 98,0 % | 0,5430 | **rẻ hơn 64,1 %** | −0,3 điểm | Để đạt 98,0 %, model đơn rẻ nhất là Neon (82,4 %); router cần 29,6 %. Router τ = 0,98 đạt đúng 98,4 % với 47,2 %. |
+| Opus | 98,4 % | 1,5851 | 0,95 | 98,0 % | 0,5430 | **rẻ hơn 65,7 %** | −0,3 điểm | Như Neon: chênh 1 câu trên 305, bằng nửa tiền. |
+| Carbon | 98,0 % | 1,8365 | 0,95 | 98,0 % | 0,5430 | **rẻ hơn 70,4 %** | 0,0 điểm | Model mốc. Cùng số câu đúng, tiền giảm hơn 3 lần. |
+| Astra | 97,7 % | 2,1405 | 0,95 | 98,0 % | 0,5430 | **rẻ hơn 74,6 %** | +0,3 điểm | Đắt nhất (116,6 %) nhưng đúng ít hơn Carbon: đắt hơn không có nghĩa tốt hơn. |
+
+Cột "Độ đúng so với model đơn" là % đúng của router trừ % đúng của model đơn, tính bằng điểm phần trăm; 1 câu trên 305 bằng 0,33 điểm.
 
 ### Toàn bộ dải τ
 
