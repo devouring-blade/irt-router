@@ -22,20 +22,20 @@ Chi tiết: [`docs/du_lieu.md`](docs/du_lieu.md).
 
 | Chế độ | % đúng | % tiền |
 |---|---|---|
-| sieu_tiet_kiem | 91,1 | 1,6 |
-| tiet_kiem | 94,4 | 3,5 |
-| can_bang (mặc định) | 96,1 | 8,3 |
-| dam_bao | 97,4 | 18,8 |
+| sieu_tiet_kiem | 92,4 | 1,6 |
+| tiet_kiem | 95,1 | 3,2 |
+| can_bang (mặc định) | 96,4 | 8,7 |
+| dam_bao | 96,7 | 17,8 |
 | dam_bao_cao | 98,4 | 46,7 |
 
 | Model dùng một mình | % đúng | % tiền |
 |---|---|---|
 | claude-haiku-5-5 | 90,1 | 1,7 |
 | qwen-flash | 75,7 | 2,4 |
-| gpt-5.6-luna | 92,8 | 7,6 |
+| gpt-5.6-luna | 92,8 | 5,1 |
 | gemini-3.1-flash-lite | 84,9 | 7,7 |
+| deepseek-v4-flash | 94,4 | 8,4 |
 | gemini-4-hydrogen | 97,7 | 28,9 |
-| deepseek-v4-flash | 94,4 | 33,4 |
 | gpt-6.2-sol | 97,4 | 34,7 |
 | claude-sonnet-5-5 | 95,7 | 39,9 |
 | gemini-4-neon | 98,7 | 82,4 |
@@ -43,7 +43,7 @@ Chi tiết: [`docs/du_lieu.md`](docs/du_lieu.md).
 | gemini-4-carbon | 98,4 | 100,0 |
 | gpt-6.2-astra | 98,0 | 116,5 |
 
-Request chuẩn OpenAI, không metadata, đo qua chính dịch vụ. Mức thấp nhất rẻ hơn Haiku mà đúng hơn; mức cao nhất đúng bằng Carbon với 46,7 % tiền. Bảng đầy đủ: [`reports/v3/bang_ket_qua.html`](reports/v3/bang_ket_qua.html). Chi tiết: [`reports/v3/ket_qua_v3.md`](reports/v3/ket_qua_v3.md).
+Request chuẩn OpenAI, không metadata, đo qua chính dịch vụ. Tiền = token vào × giá vào + token ra × giá ra theo giá hãng. Mức thấp nhất rẻ hơn Haiku mà đúng hơn; mức cao nhất đúng bằng Carbon với 46,7 % tiền. Bảng đầy đủ: [`reports/v3/bang_ket_qua.html`](reports/v3/bang_ket_qua.html). Chi tiết: [`reports/v3/ket_qua_v3.md`](reports/v3/ket_qua_v3.md).
 
 ## Cách chọn model
 
