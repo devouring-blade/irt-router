@@ -1,9 +1,12 @@
 """Dựng sổ model `artifacts/registry/models.json` (12 model đã train) từ gói bộ đoán và bảng chi phí / độ trễ.
 
 θ lấy NGUYÊN VĂN từ config.json của bộ đoán (giữ parity từng bit). theta_sd = SE bootstrap trong irt_params.json
-(v2: IRT theo điểm GRM 3 bậc fit với B=0 nên chưa có SE -> theta_sd = null).
-Chi phí mỗi request = mean_cost_usd_train trong cost_latency_table.json. Độ trễ = latency_public.json (estimated).
-Chạy: python scripts/build_registry.py
+(v2 cũ fit IRT theo điểm không bootstrap nên theta_sd = null; v3 có SE bootstrap B=100).
+Chi phí mỗi request = mean_cost_usd_train trong cost_latency_table.json; với v3 lấy từ bảng giá đã soát
+artifacts/cost_latency/price_audit_v3.json và thêm mean_out_tokens_by_group (giá ước tính theo từng request).
+Độ trễ = latency_public.json (estimated).
+Ghi ra sổ đang dùng (IRT_ROUTER_REGISTRY, mặc định artifacts/registry/models.json); đổi bằng --out.
+Chạy: python scripts/build_registry.py [--out PATH]
 """
 from __future__ import annotations
 
@@ -36,8 +39,7 @@ VENDOR_OF = {
 
 
 NOTE_BY_VERSION = {
-    "v1_retrain": "θ từ IRT 2PL đầy đủ 12 model (irt_params.json, 3.560 câu train); theta_sd = SE bootstrap",
-    "v2": "θ từ IRT theo điểm GRM 3 bậc (irt_grm_params.json, 3.560 câu train; đạt = bậc 2); chưa có SE bootstrap",
+    "v3": "θ từ IRT 2PL đạt/trượt trên bộ viết lại (irt_params.json, 3.561 câu train); theta_sd = SE bootstrap B=100",
 }
 
 
@@ -46,6 +48,10 @@ def main() -> None:
     irt = json.loads((paths.PREDICTOR_DIR / "irt_params.json").read_text(encoding="utf-8"))
     ct = json.loads(paths.COST_LATENCY_TABLE.read_text(encoding="utf-8"))
     lat = json.loads(paths.LATENCY_PUBLIC.read_text(encoding="utf-8"))["models"]
+    v3 = cfg["version"] == "v3"
+    aud = json.loads((paths.ARTIFACTS / "cost_latency" / "price_audit_v3.json").read_text(encoding="utf-8"))["models"] if v3 else {}
+    if v3 and not irt.get("bootstrap_se"):
+        irt["bootstrap_se"] = irt.get("bootstrap", {}).get("theta_se", {})
     vendors = {m["name"]: m for m in yaml.safe_load(paths.VENDOR_MODELS_YAML.read_text(encoding="utf-8"))["models"]}
 
     models = []
@@ -64,11 +70,13 @@ def main() -> None:
             "vendor": vendor,
             "theta": dict(cfg["theta"][name]),
             "theta_sd": {k: float(v) for k, v in se.items() if k in cfg["groups"] or k == "theta_chung_se"} or None,
-            "cost_per_request_usd": float(row["mean_cost_usd_train"]),
+            "cost_per_request_usd": float(aud[name]["cost_per_request_usd_v3_proposed"] if v3 else row["mean_cost_usd_train"]),
             "price_in_per_1m": float(row["price_in_per_1m"]),
             "price_out_per_1m": float(row["price_out_per_1m"]),
             "median_out_tokens": float(row["median_completion_tokens_train"]),
             "median_out_tokens_by_group": {g: float(v) for g, v in row["median_completion_tokens_by_group_train"].items()},
+            **({"mean_out_tokens_by_group": {g: max(float(v["mean"]), 1.0) for g, v in aud[name]["out_tok_by_group"].items()}}
+               if v3 else {}),
             "latency": latency,
             "capabilities": {
                 "supports_tools": bool(vrow.get("tools_ok", True)),
@@ -78,21 +86,22 @@ def main() -> None:
             "enabled": True,
             "source": "trained",
             "added_at": "2026-12-08",
-            "notes": NOTE_BY_VERSION.get(cfg["version"], NOTE_BY_VERSION["v1_retrain"]),
+            "notes": NOTE_BY_VERSION.get(cfg["version"], ""),
         })
     reg = {
         "schema_version": SCHEMA_VERSION,
         "groups": list(cfg["groups"]),
         "predictor_version": cfg["version"],
-        "predictor_exp": cfg["exp_name"],
+        "predictor_exp": cfg.get("exp_name", cfg["version"]),
         "updated_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
         "notes": "Sổ model của irt-router: nguồn duy nhất cho danh sách model, θ (6 nhóm + chung), chi phí "
                  "(quyết định thứ tự rẻ -> đắt), api_model, vendor, độ trễ, enabled. Model 'added' do "
                  "`irt-router add-model register` ghi.",
         "models": models,
     }
-    v = write_registry_atomic(paths.REGISTRY_PATH, reg, groups=list(cfg["groups"]))
-    print(f"Đã ghi {paths.REGISTRY_PATH} ({len(models)} model), registry_version={v}")
+    out = Path(sys.argv[sys.argv.index("--out") + 1]) if "--out" in sys.argv else paths.REGISTRY_PATH
+    v = write_registry_atomic(out, reg, groups=list(cfg["groups"]))
+    print(f"Đã ghi {out} ({len(models)} model), registry_version={v}")
 
 
 if __name__ == "__main__":

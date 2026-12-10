@@ -1,37 +1,47 @@
-# Chính sách định tuyến. Đọc bởi irt_router.policy.load_policies.
+# Chính sách định tuyến v3 (mặc định, chốt 10/12/2026): bộ đoán artifacts/predictor/v3 (hiệu chỉnh isotonic), quy tắc lambda.
+# Bản v2 cũ (τ cũ, quy tắc ngưỡng): configs/policies_v2.yaml + artifacts/registry/models_v2.json + artifacts/predictor/v2.
 #
-# 5 chế độ đã chốt (số liệu trên 305 câu test, chi phí so với dùng Carbon cho mọi câu):
-#   sieu_tiet_kiem  τ=0,50  90,2% đúng   1,7% tiền
-#   tiet_kiem       τ=0,80  93,4%        9,1%
-#   can_bang        τ=0,85  94,1%       15,0%
-#   dam_bao         τ=0,95  98,0%       29,6%
-#   dam_bao_cao     τ=0,98  98,4%       47,2%
-# Người dùng vẫn được truyền `tau` bất kỳ trong (0, 1] để ghi đè.
+# Hai quy tắc chọn, cả hai được giữ (đổi bằng selection_rule ở đây, theo chế độ, hoặc
+# metadata.selection_rule / header x-router-selection-rule của từng request):
+#   threshold  rẻ nhất có P ≥ τ; không có thì P cao nhất (như v1/v2)
+#   lambda     max P − λ × giá_ước_tính / lambda_cost_ref_usd; dam_bao / dam_bao_cao chỉ xét model P ≥ lambda_floor
+# λ chọn trên OOF của v3 với P isotonic (1.988 câu train đủ 12 ô) sao cho chi phí thật bằng quy tắc ngưỡng mới cùng chế độ
+# (scripts/v3/lambda_isotonic.py, reports/v3/lambda_isotonic.json).
+# Số liệu: reports/v3/ket_qua_v3.md
 
 default_mode: can_bang
+selection_rule: lambda
+lambda_cost_ref_usd: 0.00872574        # giá trung bình 1 request của Carbon trên train (đã soát)
 
 modes:
   sieu_tiet_kiem:
-    tau: 0.50
+    tau: 0.60
+    lambda: 1.436
     description: "Rẻ nhất có thể. Hợp chat thường, thử nghiệm."
   tiet_kiem:
-    tau: 0.80
+    tau: 0.70
+    lambda: 1.212
     description: "Ưu tiên tiền, chấp nhận sai thêm vài phần trăm."
   can_bang:
-    tau: 0.85
+    tau: 0.80
+    lambda: 0.275
     description: "Mặc định."
   dam_bao:
-    tau: 0.95
-    description: "Chất lượng bằng model mạnh nhất với ~30% tiền."
-    hitl_if_max_p_below: 0.80      # không model nào tự tin -> gắn cờ cần người xem
+    tau: 0.90
+    lambda: 0.355
+    lambda_floor: 0.90
+    description: "Chất lượng gần model mạnh nhất với ít tiền hơn nhiều."
+    hitl_if_max_p_below: 0.80
     hitl_pick_highest_p: true
   dam_bao_cao:
     tau: 0.98
+    lambda: 0.100
+    lambda_floor: 0.98
     description: "Y tế, pháp lý, tài chính: không chấp nhận rủi ro."
     hitl_if_max_p_below: 0.90
     hitl_pick_highest_p: true
 
-# Ánh xạ ứng dụng / lĩnh vực / loại việc -> chế độ, khi client không nói rõ chế độ.
+# Phần dưới chép nguyên từ policies.yaml (v2)
 mappings:
   app_id: {}
   domain:
@@ -46,11 +56,7 @@ mappings:
     coding: dam_bao
     text_to_sql: dam_bao
     agent_tool: dam_bao
-
-# Request có PII chỉ được đi tới nhà cung cấp trong danh sách này (rỗng = không giới hạn).
 pii_allowed_providers: []
-
-# Ký tự mỗi token, ước tính nhanh số token vào (hiệu chỉnh trên dữ liệu train).
 chars_per_token:
   in_vi: 2.851
   in_en: 4.087

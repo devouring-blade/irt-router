@@ -19,6 +19,8 @@ class RouteRequest(BaseModel):
     stream: bool | None = None
     tau: float | None = Field(default=None, gt=0.0, le=1.0, description="ngưỡng chất lượng, ghi đè chế độ")
     mode: str | None = Field(default=None, description="sieu_tiet_kiem | tiet_kiem | can_bang | dam_bao | dam_bao_cao")
+    selection_rule: str | None = Field(default=None, description="lambda (mặc định v3) | threshold")
+    candidates: list[str] | None = Field(default=None, description="chỉ chọn trong các model này (tên trong sổ hoặc api_model)")
     metadata: dict[str, Any] | None = Field(default=None, description="domain, use_case, app_id, max_latency_ms, max_cost_usd, allowed_providers")
 
     model_config = {"extra": "allow"}

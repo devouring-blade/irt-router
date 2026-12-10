@@ -2,7 +2,7 @@
 
 Mọi đường dẫn tương đối với thư mục gốc project (nơi có pyproject.toml), có thể ghi đè bằng biến môi trường:
   IRT_ROUTER_ROOT        gốc project
-  IRT_ROUTER_PREDICTOR   gói bộ đoán (mặc định artifacts/predictor/v2; bản cũ: artifacts/predictor/v1_retrain)
+  IRT_ROUTER_PREDICTOR   gói bộ đoán (mặc định artifacts/predictor/v3)
   IRT_ROUTER_REGISTRY    sổ model (mặc định artifacts/registry/models.json)
   IRT_ROUTER_NUM_THREADS số luồng CPU cho torch (mặc định 1: bản đã đo p50 147 ms, RAM đỉnh < 1 GB)
 
@@ -28,7 +28,7 @@ def _find_root() -> Path:
 
 ROOT = _find_root()
 ARTIFACTS = ROOT / "artifacts"
-PREDICTOR_DIR = Path(os.environ.get("IRT_ROUTER_PREDICTOR") or (ARTIFACTS / "predictor" / "v2"))
+PREDICTOR_DIR = Path(os.environ.get("IRT_ROUTER_PREDICTOR") or (ARTIFACTS / "predictor" / "v3"))
 REGISTRY_PATH = Path(os.environ.get("IRT_ROUTER_REGISTRY") or (ARTIFACTS / "registry" / "models.json"))
 COST_LATENCY_TABLE = ARTIFACTS / "cost_latency" / "cost_latency_table.json"
 LATENCY_PUBLIC = ARTIFACTS / "cost_latency" / "latency_public.json"
@@ -36,6 +36,8 @@ VENDOR_MODELS_YAML = ARTIFACTS / "cost_latency" / "vendor_models.yaml"
 CONFIGS = ROOT / "configs"
 DATA = ROOT / "data"
 BENCHMARK = DATA / "benchmark"
+# Câu hỏi train/test: bộ viết lại (đã bỏ dấu vân tay benchmark). Bộ câu gốc đã xóa (10/12/2026).
+REQUESTS = BENCHMARK / "requests.jsonl"
 ANCHORS = DATA / "anchors"
 WORK = DATA / "work"
 LOGS = ROOT / "logs"

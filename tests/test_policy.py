@@ -12,7 +12,8 @@ from irt_router.registry.models import build_state, read_registry
 def engine():
     reg = read_registry(paths.REGISTRY_PATH)
     st = build_state(reg, reg["groups"])
-    out_tok = {m: st["by_name"][m].get("median_out_tokens_by_group") or {} for m in st["order_cheap"]}
+    out_tok = {m: st["by_name"][m].get("mean_out_tokens_by_group") or st["by_name"][m].get("median_out_tokens_by_group") or {}
+               for m in st["order_cheap"]}
     return PolicyEngine(load_policies(), st, out_tok)
 
 
@@ -23,10 +24,27 @@ def _P(order, high_from: int):
 def test_default_mode_and_tau(engine):
     P = _P(engine.order_cheap, 3)
     pg = {"Biến đổi": 0.9, "Hành động": 0.02, "Kiến thức": 0.02, "Suy luận": 0.02, "Sáng tạo": 0.02, "Đọc": 0.02}
-    d = engine.decide({"question": "xin chào"}, P, pg)
-    assert d["mode"] == "can_bang" and d["tau"] == 0.85
+    d = engine.decide({"question": "xin chào", "metadata": {"selection_rule": "threshold"}}, P, pg)
+    assert d["mode"] == "can_bang" and d["tau"] == 0.80
     assert d["model"] == engine.order_cheap[3]
     assert d["fallback_chain"][0] == engine.order_cheap[4]
+
+
+def test_lambda_rule_default(engine):
+    """Mặc định v3: max P − λ × giá / giá tham chiếu."""
+    assert engine.policies["selection_rule"] == "lambda"
+    P = _P(engine.order_cheap, 3)
+    pg = {"Biến đổi": 0.9, "Hành động": 0.02, "Kiến thức": 0.02, "Suy luận": 0.02, "Sáng tạo": 0.02, "Đọc": 0.02}
+    d = engine.decide({"question": "xin chào"}, P, pg)
+    lam = engine.policies["modes"]["can_bang"]["lambda"]
+    ref = engine.policies["lambda_cost_ref_usd"]
+    score = {m: P[m] - lam * d["est_cost_usd"][m] / ref for m in engine.order_cheap}
+    assert P[d["model"]] == 0.99
+    assert abs(score[d["model"]] - max(score.values())) < 1e-4
+    # sàn chất lượng ở dam_bao_cao: không model nào đạt P ≥ 0,98 → dự phòng P cao nhất
+    P2 = {m: 0.5 + 0.01 * k for k, m in enumerate(engine.order_cheap)}
+    d2 = engine.decide({"question": "a", "metadata": {"mode": "dam_bao_cao"}}, P2, pg)
+    assert d2["model"] == engine.order_cheap[-1] and d2["fallback"] is True
 
 
 def test_tau_override_and_mode(engine):

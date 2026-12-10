@@ -3,7 +3,7 @@
 Router với τ: chọn model rẻ nhất có P ≥ τ; không model nào đạt thì chọn P lớn nhất.
 Oracle: model rẻ nhất làm đúng thật (câu không model nào đúng: tính sai, tiền của model rẻ nhất).
 Dữ liệu test: data/benchmark/cell_cost_latency.npz (đúng/sai, tiền, token của 3.865 câu × 12 model)
-và data/benchmark/test_P_12.npz (P của bộ đoán trên 305 câu test, lưu khi thi).
+P: tính bằng bộ đoán đang dùng trên câu test của data/benchmark/requests.jsonl (bộ viết lại).
 """
 from __future__ import annotations
 
@@ -28,15 +28,37 @@ def short(m: str) -> str:
     return SHORT_NAMES.get(m, m)
 
 
-def load_test_matrix(order: list[str] | None = None) -> dict[str, Any]:
-    """P, Y (đúng/sai), C (USD), L (trễ ước tính) của 305 câu test theo thứ tự `order` (mặc định rẻ → đắt)."""
+def compute_test_P(test_ids: list[str], order: list[str], predictor_dir: Path | None = None,
+                   registry_path: Path | None = None) -> np.ndarray:
+    """Chạy bộ đoán ĐANG DÙNG (gói predictor_dir + sổ registry_path) trên câu test, trả P [n, len(order)]."""
+    from ..predictor.runtime import PredictorRuntime
+
+    rt = PredictorRuntime(predictor_dir=predictor_dir, registry_path=registry_path)
+    src = paths.REQUESTS
+    recs = {}
+    for line in src.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            r = json.loads(line)
+            recs[r["id"]] = r
+    P = np.empty((len(test_ids), len(order)))
+    for i, it in enumerate(test_ids):
+        out = rt.predict(recs[it])["P"]
+        P[i] = [out[m] for m in order]
+    return P
+
+
+def load_test_matrix(order: list[str] | None = None, predictor_dir: Path | None = None,
+                     registry_path: Path | None = None) -> dict[str, Any]:
+    """P, Y (đúng/sai), C (USD), L (trễ ước tính) của các câu test theo thứ tự `order` (mặc định rẻ → đắt).
+
+    P được tính bằng bộ đoán đang dùng (gói + sổ model) trên các câu split=test hiện tại.
+    """
     ct = json.loads(paths.COST_LATENCY_TABLE.read_text(encoding="utf-8"))
     order = order or list(ct["order_cheap_to_expensive_12"])
     z = np.load(paths.BENCHMARK / "cell_cost_latency.npz", allow_pickle=True)
-    saved = np.load(paths.BENCHMARK / "test_P_12.npz")
-    test_ids = [str(x) for x in saved["item_ids"]]
-    p_models = [str(x) for x in saved["models"]]
     all_ids = [str(x) for x in z["item_ids"]]
+    test_ids = [it for it, sp in zip(all_ids, z["splits"]) if str(sp) == "test"]
+    P = compute_test_P(test_ids, order, predictor_dir, registry_path)
     pos = {it: i for i, it in enumerate(all_ids)}
     rows = np.array([pos[i] for i in test_ids])
     cm = [str(x) for x in z["models"]]
@@ -44,8 +66,7 @@ def load_test_matrix(order: list[str] | None = None) -> dict[str, Any]:
     real = z["has_real_cell"][rows][:, cols].astype(bool)
     assert real.all(), "test thiếu ô thật"
     return {
-        "ids": test_ids, "order": order,
-        "P": saved["P"][:, [p_models.index(m) for m in order]].astype(np.float64),
+        "ids": test_ids, "order": order, "P": P,
         "Y": z["pass_mat"][rows][:, cols].astype(bool),
         "C": z["cost_usd_mat"][rows][:, cols].astype(np.float64),
         "L": z["latency_s_mat"][rows][:, cols].astype(np.float64),
@@ -88,17 +109,19 @@ def router_vs_single_table(P: np.ndarray, Y: np.ndarray, C: np.ndarray, order: l
     return "\n".join([f"## {title}", "", note, "", hdr, sep] + rows) + "\n"
 
 
-def write_test_report(out_md: Path | None = None) -> Path:
-    d = load_test_matrix()
+def write_test_report(out_md: Path | None = None, predictor_dir: Path | None = None,
+                      registry_path: Path | None = None) -> Path:
+    d = load_test_matrix(predictor_dir=predictor_dir, registry_path=registry_path)
     n = len(d["ids"])
     yv = d["Y"].astype(np.float64).ravel()
     q = np.clip(d["P"].ravel(), 1e-6, 1 - 1e-6)
     ll = float(-np.mean(yv * np.log(q) + (1 - yv) * np.log(1 - q)))
-    note = (f"Test {n} câu, cả 12 model đều trả lời thật ({n * 12} ô). Bộ đoán train trên 3.560 câu train, chưa thấy câu test. "
+    src = f"P tính bằng bộ đoán {predictor_dir or paths.PREDICTOR_DIR}"
+    note = (f"Test {n} câu, cả 12 model đều trả lời thật ({n * 12} ô). {src}; bộ đoán chưa thấy câu test. "
             f"Log-loss của bộ đoán trên các ô test: {ll:.4f}. Tiền = chi phí thật của các ô đã chọn. "
             f"Trễ = ước tính từ số công bố (Artificial Analysis), không phải đo trực tiếp.")
     md = router_vs_single_table(d["P"], d["Y"], d["C"], d["order"], "Test: router so với dùng một model", note, L=d["L"])
-    out = Path(out_md or (paths.ROOT / "reports" / "bang_test_305.md"))
+    out = Path(out_md or (paths.ROOT / "reports" / f"bang_test_{n}.md"))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(md, encoding="utf-8")
     return out

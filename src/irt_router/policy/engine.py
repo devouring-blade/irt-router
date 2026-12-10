@@ -2,15 +2,19 @@
 
 Thứ tự áp dụng cho một request:
   (1) request.model != "auto"  → đi thẳng model đó, không định tuyến
-  (2) Lọc cứng: model enabled, nhà cung cấp được phép, hỗ trợ tools / structured output, cửa sổ ngữ cảnh, PII
+  (2) Lọc cứng: model enabled, nhà cung cấp được phép, hỗ trợ tools / structured output, cửa sổ ngữ cảnh, PII,
+      danh sách candidates của client (nếu có)
   (3) Chọn chế độ: metadata.mode (hoặc preset) > app_id > domain > use_case > mặc định
   (4) Ghi đè từ metadata / header: tau, max_latency_ms, max_cost_usd
-  (5) Chọn: rẻ nhất có P ≥ τ và trễ ước tính ≤ L; không đạt thì P cao nhất thỏa L; không thỏa L thì nhanh nhất
+  (5) Chọn (selection_rule, đặt trong policies.yaml, theo chế độ, hoặc metadata/header x-router-selection-rule):
+        threshold: rẻ nhất có P ≥ τ và trễ ước tính ≤ L; không đạt thì P cao nhất thỏa L; không thỏa L thì nhanh nhất
+        lambda:    max P − λ × giá_ước_tính / lambda_cost_ref_usd trong các model thỏa L (và P ≥ lambda_floor nếu có)
   (6) Chuỗi dự phòng khi gọi model lỗi / quá thời gian
   (7) Trả đủ thông tin để ghi log quyết định
 
 Độ trễ ước tính mỗi model = ttfat_s + token_trả_lời_dự_kiến / tok_s, trong đó token trả lời dự kiến là trung vị
-theo (model, nhóm dự đoán) trên tập train. Số ttfat / tok_s đọc từ sổ model (nhãn estimated hoặc measured).
+theo (model, nhóm dự đoán) trên tập train (v3: trung bình). Giá ước tính theo từng request =
+token vào ước tính × giá vào + token ra dự kiến × giá ra. Số ttfat / tok_s đọc từ sổ model (nhãn estimated hoặc measured).
 """
 from __future__ import annotations
 
@@ -32,7 +36,10 @@ _VI_CHARS = set("ăâđêôơưàáạảãằắặẳẵầấậẩẫèéẹ
 
 
 def load_policies(path: Path | None = None) -> dict[str, Any]:
-    p = Path(path or (paths.CONFIGS / "policies.yaml"))
+    """Mặc định configs/policies.yaml; IRT_ROUTER_POLICIES ghi đè (ví dụ configs/policies_v3.yaml)."""
+    import os
+
+    p = Path(path or os.environ.get("IRT_ROUTER_POLICIES") or (paths.CONFIGS / "policies.yaml"))
     return yaml.safe_load(p.read_text(encoding="utf-8"))
 
 
@@ -87,7 +94,18 @@ def extract_client_metadata(req: dict[str, Any], headers: dict[str, str] | None 
         "max_cost_usd": fnum(pick("max_cost_usd", "x-router-max-cost-usd")),
         "allowed_providers": prov,
         "stream": str(pick("stream", "x-router-stream", False)).strip().lower() in ("1", "true", "yes"),
+        "selection_rule": (str(pick("selection_rule", "x-router-selection-rule")).strip().lower() or None)
+        if pick("selection_rule", "x-router-selection-rule") else None,
+        "candidates": _str_list(pick("candidates", "x-router-candidates")),
     }
+
+
+def _str_list(v: Any) -> list[str] | None:
+    """Danh sách tên model (list hoặc chuỗi cách nhau dấu phẩy); None = không giới hạn."""
+    if v is None:
+        return None
+    items = v.split(",") if isinstance(v, str) else (v if isinstance(v, list) else [])
+    return [str(x).strip() for x in items if str(x).strip()]
 
 
 class SlidingLatencyTracker:
@@ -212,6 +230,7 @@ class PolicyEngine:
 
         rejected: dict[str, list[str]] = collections.defaultdict(list)
         pii_ok = {str(x).lower() for x in self.policies.get("pii_allowed_providers", [])}
+        cand = set(cm["candidates"] or ())  # client giới hạn model được chọn (tên trong sổ hoặc api_model)
         for m in self.order_cheap:
             spec = self.registry["by_name"][m]
             vendor = str(spec.get("vendor") or "").lower()
@@ -227,6 +246,8 @@ class PolicyEngine:
                 rejected[m].append(f"exceeds_context_window({sig['est_prompt_tokens']}>{cw})")
             if sig["has_pii"] and pii_ok and vendor not in pii_ok:
                 rejected[m].append(f"provider_not_allowed_for_pii({vendor})")
+            if cm["candidates"] is not None and m not in cand and str(spec.get("api_model") or "") not in cand:
+                rejected[m].append("not_in_candidates")
         hard_valid = [m for m in self.order_cheap if m not in rejected]
         if not hard_valid:
             raise ValueError(f"Không còn model nào sau bước lọc cứng: {dict(rejected)}")
@@ -249,6 +270,15 @@ class PolicyEngine:
             float(mode["max_latency_s"]) if mode.get("max_latency_s") is not None else None)
         max_cost = float(cm["max_cost_usd"]) if cm["max_cost_usd"] is not None else (
             float(mode["max_cost_usd"]) if mode.get("max_cost_usd") is not None else None)
+
+        # Quy tắc chọn: "threshold" (rẻ nhất đạt P ≥ τ, như v1/v2) hoặc "lambda" (max P − λ × giá); cả hai cùng được giữ.
+        # Client tự đặt tau (không nói rõ quy tắc) → hiểu là muốn quy tắc ngưỡng.
+        rule = str(cm.get("selection_rule") or ("threshold" if cm.get("tau") is not None else None)
+                   or mode.get("selection_rule") or self.policies.get("selection_rule", "threshold"))
+        if rule not in ("threshold", "lambda"):
+            raise ValueError(f"selection_rule phải là 'threshold' hoặc 'lambda', gặp {rule!r}")
+        lam = float(mode.get("lambda", 0.0))
+        cost_ref = float(self.policies.get("lambda_cost_ref_usd") or 1.0)
 
         g_hat = max(p_group.items(), key=lambda kv: kv[1])[0]
         stream_ttfat_only = bool(mode.get("stream_uses_ttfat_only", False) and sig["stream"])
@@ -283,6 +313,18 @@ class PolicyEngine:
             pool = lat_ok or candidates
             chosen = max(pool, key=lambda m: (P[m], -self.order_cheap.index(m)))
             fallback, reason = True, f"HITL: max P={max_p:.4f} < {hitl_thresh}; chọn P cao nhất ({chosen})"
+        elif lat_ok and rule == "lambda":
+            # P − λ × giá_ước_tính / giá_tham_chiếu; chế độ có lambda_floor chỉ xét model P ≥ sàn
+            floor = mode.get("lambda_floor")
+            pool = [m for m in lat_ok if floor is None or P[m] >= float(floor)]
+            if pool:
+                chosen = max(pool, key=lambda m: (P[m] - lam * est_cost[m] / cost_ref, -self.order_cheap.index(m)))
+                fallback = budget_fallback
+                reason = (f"max P − λ×giá (λ={lam:g}, P={P[chosen]:.4f}, giá≈{est_cost[chosen]:.6f}$"
+                          + (f", sàn P ≥ {float(floor):.2f}" if floor is not None else "") + ")")
+            else:
+                chosen, fallback = max(lat_ok, key=lambda m: (P[m], -self.order_cheap.index(m))), True
+                reason = f"không model nào đạt sàn P ≥ {float(floor):.2f}; dự phòng P cao nhất ({chosen}, P={P[chosen]:.4f})"
         elif lat_ok:
             qual = [m for m in lat_ok if P[m] >= tau]
             if qual:

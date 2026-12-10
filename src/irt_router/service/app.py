@@ -61,7 +61,9 @@ class RouterService:
 
     def _build_policy(self) -> None:
         st = self.runtime.state
-        out_tok = {m: (st["by_name"][m].get("median_out_tokens_by_group") or {}) for m in st["order_cheap"]}
+        # v3: ưu tiên token ra TRUNG BÌNH theo (model, nhóm) (trung vị làm giá ước tính thấp đi 23-51%, xem reports/v3/soat_gia.md)
+        out_tok = {m: (st["by_name"][m].get("mean_out_tokens_by_group") or st["by_name"][m].get("median_out_tokens_by_group") or {})
+                   for m in st["order_cheap"]}
         self.policy = PolicyEngine(self.policies, st, out_tok, self.tracker)
 
     def reload(self) -> dict[str, Any]:
@@ -77,7 +79,7 @@ class RouterService:
         t0 = time.perf_counter()
         req = {k: v for k, v in body.items() if v is not None}
         meta = dict(req.get("metadata") or {})
-        for k in ("tau", "mode"):
+        for k in ("tau", "mode", "selection_rule", "candidates"):
             if k in req:
                 meta.setdefault(k, req.pop(k))
         hl = {k.lower(): v for k, v in headers.items()}
@@ -141,6 +143,8 @@ class RouterService:
                 "order_cheap_to_expensive": self.runtime.order_cheap, "disabled_models": st["disabled"],
                 "default_mode": self.policies.get("default_mode"),
                 "modes_tau": {k: v["tau"] for k, v in self.policies["modes"].items()},
+                "selection_rule": self.policies.get("selection_rule", "threshold"),
+                "uncertainty": self.runtime.uncertainty,
                 "sliding_latency": self.tracker.snapshot(), "num_threads": paths.NUM_THREADS}
 
 
@@ -163,12 +167,14 @@ def create_app(cfg: dict[str, Any] | None = None) -> FastAPI:
               x_router_tau: str | None = Header(default=None), x_router_domain: str | None = Header(default=None),
               x_router_use_case: str | None = Header(default=None), x_router_app_id: str | None = Header(default=None),
               x_router_max_latency_ms: str | None = Header(default=None), x_router_max_cost_usd: str | None = Header(default=None),
-              x_router_allowed_providers: str | None = Header(default=None)):
+              x_router_allowed_providers: str | None = Header(default=None),
+              x_router_selection_rule: str | None = Header(default=None)):
         hdrs = {k: v for k, v in {"x-router-mode": x_router_mode, "x-router-tau": x_router_tau,
                                   "x-router-domain": x_router_domain, "x-router-use-case": x_router_use_case,
                                   "x-router-app-id": x_router_app_id, "x-router-max-latency-ms": x_router_max_latency_ms,
                                   "x-router-max-cost-usd": x_router_max_cost_usd,
-                                  "x-router-allowed-providers": x_router_allowed_providers}.items() if v}
+                                  "x-router-allowed-providers": x_router_allowed_providers,
+                                  "x-router-selection-rule": x_router_selection_rule}.items() if v}
         try:
             return svc.route(body.model_dump(exclude_none=True), hdrs)
         except ValueError as e:

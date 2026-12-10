@@ -17,6 +17,7 @@ train lại bộ đoán. Với 12 model gốc, θ trong sổ trùng từng bit v
 from __future__ import annotations
 
 import json
+import os
 import math
 import pickle
 import threading
@@ -55,6 +56,11 @@ class PredictorRuntime:
         with (self.dir / "lgbm_bundle.pkl").open("rb") as fp:
             self.bundle = pickle.load(fp)
         self.groups: list[str] = list(self.cfg["groups"])
+        # "sigma_b" (v3) hoặc "isotonic" (v1/v2). Đặt IRT_ROUTER_UNCERTAINTY=isotonic để chạy v3 với bảng isotonic.
+        self.uncertainty = os.environ.get("IRT_ROUTER_UNCERTAINTY") or self.cfg.get("uncertainty", "isotonic")
+        self.sigma_cfg = self.cfg.get("sigma_b", {})
+        if self.uncertainty == "sigma_b" and "reg_b_q10" not in self.bundle:
+            raise ValueError("uncertainty=sigma_b nhưng gói không có reg_b_q10 / reg_b_q90")
         self.base_cols: list[str] = list(self.scaler["base_feature_cols"])
         self._lock = threading.Lock()
         self.registry_path = Path(registry_path or paths.REGISTRY_PATH)
@@ -94,24 +100,34 @@ class PredictorRuntime:
         pg = self.bundle["clf_g"].predict_proba(x)[0].astype(np.float64)
         b = float(self.bundle["reg_b"].predict(x)[0])
         la = float(np.clip(self.bundle["reg_a"].predict(x)[0], -2.5, 2.5))
-        return {"p_group": pg, "b": b, "log_a": la, "a": float(math.exp(la)), "parsed": parsed}
+        sig = 0.0
+        if self.uncertainty == "sigma_b" and "reg_b_q10" in self.bundle:
+            q10 = float(self.bundle["reg_b_q10"].predict(x)[0])
+            q90 = float(self.bundle["reg_b_q90"].predict(x)[0])
+            sig = abs(q90 - q10) / float(self.sigma_cfg["z_span"]) * float(self.sigma_cfg["scale"])
+        return {"p_group": pg, "b": b, "log_a": la, "a": float(math.exp(la)), "sigma_b": sig, "parsed": parsed}
 
-    def p_from_params(self, pg: np.ndarray, a: float, b: float) -> tuple[np.ndarray, np.ndarray, list[str]]:
+    def p_from_params(self, pg: np.ndarray, a: float, b: float, sigma_b: float = 0.0
+                      ) -> tuple[np.ndarray, np.ndarray, list[str]]:
+        """P cuối và P thô. Gói v3 (uncertainty = sigma_b): P = Σ_g p(g)·σ(a(θ−b)/√(1+π a² σ_b²/8)), không dùng
+        bảng isotonic. Gói v1/v2: P = isotonic(Σ_g p(g)·σ(a(θ−b)))."""
         with self._lock:
             theta, order = self.theta_mat, list(self.order_cheap)
         z = a * (theta - b)
         p_raw = scipy.special.expit(z) @ pg
+        if self.uncertainty == "sigma_b":
+            return scipy.special.expit(z / math.sqrt(1.0 + math.pi * (a * sigma_b) ** 2 / 8.0)) @ pg, p_raw, order
         return apply_calibrator(p_raw, self.calibrator), p_raw, order
 
     def predict(self, req: dict[str, Any]) -> dict[str, Any]:
         ip = self.item_params(req)
-        p_cal, p_raw, order = self.p_from_params(ip["p_group"], ip["a"], ip["b"])
+        p_cal, p_raw, order = self.p_from_params(ip["p_group"], ip["a"], ip["b"], ip["sigma_b"])
         return {
             "P": {order[i]: float(p_cal[i]) for i in range(len(order))},
             "P_raw": {order[i]: float(p_raw[i]) for i in range(len(order))},
             "p_group": {self.groups[g]: float(ip["p_group"][g]) for g in range(len(self.groups))},
             "predicted_group": self.groups[int(np.argmax(ip["p_group"]))],
-            "b": ip["b"], "a": ip["a"], "log_a": ip["log_a"],
+            "b": ip["b"], "a": ip["a"], "log_a": ip["log_a"], "sigma_b": ip["sigma_b"],
             "order_cheap": order,
         }
 
@@ -119,5 +135,10 @@ class PredictorRuntime:
         """P đã hiệu chỉnh cho một model bất kỳ chỉ từ θ của nó (dùng khi xem thử model mới chưa đăng ký)."""
         ip = self.item_params(req)
         th = np.array([float(theta_by_group[g]) for g in self.groups])
-        p_raw = float(scipy.special.expit(ip["a"] * (th - ip["b"])) @ ip["p_group"])
-        return float(apply_calibrator(np.array([p_raw]), self.calibrator)[0])
+        return float(self._p_theta(ip, th))
+
+    def _p_theta(self, ip: dict[str, Any], th: np.ndarray) -> float:
+        z = ip["a"] * (th - ip["b"])
+        if self.uncertainty == "sigma_b":
+            return float(scipy.special.expit(z / math.sqrt(1.0 + math.pi * (ip["a"] * ip["sigma_b"]) ** 2 / 8.0)) @ ip["p_group"])
+        return float(apply_calibrator(np.array([float(scipy.special.expit(z) @ ip["p_group"])]), self.calibrator)[0])

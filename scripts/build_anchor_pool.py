@@ -25,7 +25,7 @@ def main() -> None:
     items = irt["items"]
     paths.ANCHORS.mkdir(parents=True, exist_ok=True)
     n, by_group = 0, Counter()
-    with (paths.BENCHMARK / "requests.jsonl").open(encoding="utf-8") as f, \
+    with paths.REQUESTS.open(encoding="utf-8") as f, \
             (paths.ANCHORS / "anchor_pool.jsonl").open("w", encoding="utf-8") as out:
         for line in f:
             r = json.loads(line)
