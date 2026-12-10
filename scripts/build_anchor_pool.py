@@ -1,6 +1,6 @@
 """Dựng kho câu mốc `data/anchors/anchor_pool.jsonl`: mọi câu TRAIN đã có (a, b) trong IRT.
 
-Mỗi dòng: {"id", "group", "a", "b", "subtype", "source", "grading", "language", "domain", "use_case"}.
+Mỗi dòng: {"id", "group", "a", "b", "subtype", "source", "grading", "language"}.
 Câu test KHÔNG BAO GIỜ vào kho này (giữ 305 câu test sạch cho regression gate).
 Kèm thống kê token của các model API trên từng câu (để ước tính chi phí chạy model mới): `anchor_tokens.npz`.
 Chạy: python scripts/build_anchor_pool.py
@@ -34,8 +34,7 @@ def main() -> None:
             it = items[r["id"]]
             row = {"id": r["id"], "group": it["group"], "a": float(it["a"]), "b": float(it["b"]),
                    "subtype": r["provenance"].get("irt_subtype"), "source": r["provenance"].get("source"),
-                   "grading": r["eval"]["grading"], "language": r["meta"].get("language"),
-                   "domain": r["meta"].get("domain"), "use_case": r["meta"].get("use_case")}
+                   "grading": r["eval"]["grading"], "language": r["meta"].get("language")}
             out.write(json.dumps(row, ensure_ascii=False) + "\n")
             n += 1
             by_group[it["group"]] += 1

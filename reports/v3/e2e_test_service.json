@@ -8,68 +8,67 @@
  },
  "modes": {
   "sieu_tiet_kiem": {
-   "acc": 0.9473684210526315,
-   "cost_pct_carbon": 3.996728322440445,
-   "cost_usd": 0.07335281063291155,
+   "acc": 0.9111842105263158,
+   "cost_pct_carbon": 1.6378722016870302,
+   "cost_usd": 0.030060219198961798,
    "picks": {
-    "chat-claude-haiku-5-5": 178,
-    "gpt-5.6-luna": 57,
-    "chat-gemini-4-hydrogen": 64,
-    "chat-gemini-4-carbon": 2,
-    "chat-gpt-6.2-sol": 3
+    "chat-claude-haiku-5-5": 286,
+    "qwen-flash": 15,
+    "chat-gemini-4-hydrogen": 3
    }
   },
   "tiet_kiem": {
-   "acc": 0.9539473684210527,
-   "cost_pct_carbon": 4.6456637421901466,
-   "cost_usd": 0.08526286133378656,
+   "acc": 0.944078947368421,
+   "cost_pct_carbon": 3.51691093909778,
+   "cost_usd": 0.0645466194637248,
    "picks": {
-    "chat-claude-haiku-5-5": 162,
-    "gpt-5.6-luna": 60,
-    "chat-gemini-4-hydrogen": 65,
-    "chat-gemini-4-carbon": 2,
-    "gemini-3.1-flash-lite": 10,
+    "chat-claude-haiku-5-5": 169,
+    "gpt-5.6-luna": 66,
+    "chat-gemini-4-hydrogen": 60,
+    "chat-gemini-4-carbon": 1,
+    "gemini-3.1-flash-lite": 3,
     "chat-gpt-6.2-sol": 5
    }
   },
   "can_bang": {
-   "acc": 0.9638157894736842,
-   "cost_pct_carbon": 14.111592595724817,
-   "cost_usd": 0.2589930803129848,
+   "acc": 0.9605263157894737,
+   "cost_pct_carbon": 8.259508668453176,
+   "cost_usd": 0.1515885310182889,
    "picks": {
-    "chat-claude-haiku-5-5": 74,
-    "chat-gemini-4-hydrogen": 98,
-    "chat-gpt-6.2-sol": 34,
-    "gpt-5.6-luna": 72,
-    "chat-gemini-4-carbon": 16,
-    "chat-gemini-4-neon": 5,
-    "deepseek-v4-flash": 5
+    "chat-claude-haiku-5-5": 94,
+    "gpt-5.6-luna": 112,
+    "chat-gemini-4-hydrogen": 60,
+    "deepseek-v4-flash": 5,
+    "chat-gemini-4-carbon": 7,
+    "chat-gpt-6.2-sol": 19,
+    "chat-gemini-4-neon": 4,
+    "gemini-3.1-flash-lite": 3
    }
   },
   "dam_bao": {
-   "acc": 0.9703947368421053,
-   "cost_pct_carbon": 16.801185724842895,
-   "cost_usd": 0.30835575887486205,
+   "acc": 0.9736842105263158,
+   "cost_pct_carbon": 18.753976273550872,
+   "cost_usd": 0.34419574192320945,
    "picks": {
-    "chat-claude-haiku-5-5": 89,
-    "gpt-5.6-luna": 56,
-    "chat-gpt-6.2-sol": 38,
-    "chat-gemini-4-hydrogen": 89,
-    "chat-gemini-4-carbon": 12,
-    "chat-gemini-4-neon": 2,
-    "deepseek-v4-flash": 18
+    "chat-claude-haiku-5-5": 47,
+    "chat-gpt-6.2-sol": 47,
+    "chat-gemini-4-hydrogen": 118,
+    "gpt-5.6-luna": 54,
+    "deepseek-v4-flash": 10,
+    "chat-gemini-4-carbon": 21,
+    "chat-gemini-4-neon": 7
    }
   },
   "dam_bao_cao": {
    "acc": 0.9835526315789473,
-   "cost_pct_carbon": 43.71156536526834,
-   "cost_usd": 0.8022477181408274,
+   "cost_pct_carbon": 46.70353840703908,
+   "cost_usd": 0.8571600399815511,
    "picks": {
-    "chat-gemini-4-hydrogen": 107,
-    "chat-gemini-4-neon": 50,
-    "chat-claude-opus-5-5": 5,
-    "chat-gpt-6.2-sol": 113,
-    "chat-gemini-4-carbon": 29
+    "chat-gpt-6.2-sol": 106,
+    "chat-claude-opus-5-5": 1,
+    "chat-gemini-4-hydrogen": 102,
+    "chat-gemini-4-neon": 63,
+    "chat-gemini-4-carbon": 32
    }
   }
  }

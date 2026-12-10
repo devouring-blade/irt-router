@@ -22,11 +22,11 @@ Chi tiết: [`docs/du_lieu.md`](docs/du_lieu.md).
 
 | Chế độ | % đúng | % tiền |
 |---|---|---|
-| sieu_tiet_kiem | 94,4 | 3,1 |
-| tiet_kiem | 95,1 | 3,8 |
-| can_bang (mặc định) | 96,7 | 13,0 |
-| dam_bao | 97,0 | 16,7 |
-| dam_bao_cao | 98,4 | 43,7 |
+| sieu_tiet_kiem | 91,1 | 1,6 |
+| tiet_kiem | 94,4 | 3,5 |
+| can_bang (mặc định) | 96,1 | 8,3 |
+| dam_bao | 97,4 | 18,8 |
+| dam_bao_cao | 98,4 | 46,7 |
 
 | Model dùng một mình | % đúng | % tiền |
 |---|---|---|
@@ -43,12 +43,12 @@ Chi tiết: [`docs/du_lieu.md`](docs/du_lieu.md).
 | gemini-4-carbon | 98,4 | 100,0 |
 | gpt-6.2-astra | 98,0 | 116,5 |
 
-Router đúng bằng Hydrogen với khoảng 18,6 % tiền. Chi tiết: [`reports/v3/ket_qua_v3.md`](reports/v3/ket_qua_v3.md).
+Request chuẩn OpenAI, không metadata, đo qua chính dịch vụ. Mức thấp nhất rẻ hơn Haiku mà đúng hơn; mức cao nhất đúng bằng Carbon với 46,7 % tiền. Bảng đầy đủ: [`reports/v3/bang_ket_qua.html`](reports/v3/bang_ket_qua.html). Chi tiết: [`reports/v3/ket_qua_v3.md`](reports/v3/ket_qua_v3.md).
 
 ## Cách chọn model
 
-- P(model m làm đúng) = isotonic(Σ_nhóm p(nhóm) · σ(a · (θ[m, nhóm] − b))). Bộ đoán (e5-small + PCA-64 + 45 đặc trưng + LightGBM) cho `p(nhóm)`, `a`, `b`; `θ` của 12 model trong `artifacts/registry/models.json`.
-- Quy tắc **λ** (mặc định): chọn model có `P − λ × giá ước tính / giá tham chiếu` lớn nhất. `dam_bao`, `dam_bao_cao` chỉ xét model có P ≥ 0,90 / 0,98.
+- P(model m làm đúng) = isotonic(Σ_nhóm p(nhóm) · σ(a · (θ[m, nhóm] − b))). Bộ đoán (e5-small + PCA-64 + 24 đặc trưng + LightGBM) cho `p(nhóm)`, `a`, `b`; `θ` của 12 model trong `artifacts/registry/models.json`.
+- Quy tắc **λ** (mặc định): chọn model có `P − λ × giá ước tính / giá tham chiếu` lớn nhất. `dam_bao_cao` chỉ xét model có P ≥ 0,975. λ từng chế độ chọn trên OOF (`scripts/v3/chia_muc.py`).
 - Quy tắc **ngưỡng** (gửi `tau` hoặc `selection_rule: threshold`): model rẻ nhất có P ≥ τ.
 
 Phương pháp: [`docs/phuong_phap.md`](docs/phuong_phap.md).
@@ -69,7 +69,7 @@ irt-router report test                  # bảng router (ngưỡng τ) so với 
 pytest -q
 ```
 
-API: `POST /route` (`messages`, `mode`, `tau`, `selection_rule`, `candidates`, `metadata`) trả `model`, `P` của mọi model, `fallback_chain`, `est_cost_usd`. Khác: `GET /health`, `/models`, `/modes`; `POST /latency`; `POST /admin/reload`, `/admin/registry` (Bearer `IRT_ROUTER_ADMIN_TOKEN`).
+API: `POST /route` (chuẩn OpenAI: `model`, `messages`, `tools`, `tool_choice`, `response_format`; thêm `mode`, `tau`, `selection_rule`, `candidates`) trả `model`, `P` của mọi model, `fallback_chain`, `est_cost_usd`. Khác: `GET /health`, `/models`, `/modes`; `POST /latency`; `POST /admin/reload`, `/admin/registry` (Bearer `IRT_ROUTER_ADMIN_TOKEN`).
 
 Docker: `docker compose up -d --build`. Triển khai: [`docs/trien_khai.md`](docs/trien_khai.md). Thêm model mới: [`docs/them_model_moi.md`](docs/them_model_moi.md).
 
@@ -91,7 +91,7 @@ docs/             phương pháp, dữ liệu, kiến trúc, thêm model, bộ c
 ## Giới hạn
 
 - Đoán độ khó `b` còn yếu (tương quan 0,46 với b thật trên OOF), nên router chưa đạt gần mức trần (100 % đúng với 3,6 % tiền nếu chọn đúng model cho từng câu).
-- Phân nhóm trên câu tự nhiên còn yếu ở Biến đổi và Kiến thức (68,3 % tổng).
+- Phân nhóm trên câu tự nhiên còn yếu ở Biến đổi và Kiến thức (62,9 % tổng).
 - Độ trễ trong sổ là ước tính từ số công bố.
 - `code_tests` cần Docker; `sql_exec` cần 6 file SQLite trong `data/benchmark/sql_dbs/` (không commit).
 
